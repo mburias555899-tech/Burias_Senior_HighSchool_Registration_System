@@ -1,0 +1,7 @@
+pyqt6-sip
+bcrypt>=4.0.0
+mysql-connector-python>=8.0.0
+reportlab>=3.6.0
+openpyxl>=3.0.0
+matplotlib>=3.6.0
+PyQt6>=6.0.0

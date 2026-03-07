@@ -1,0 +1,48 @@
+
+---
+Traceback (most recent call last):
+  File "C:\Burias\controller\admin_StudManPopUp_controller.py", line 107, in _create_student
+    raise Exception('Email is required')
+Exception: Email is required
+
+---
+Traceback (most recent call last):
+  File "C:\Burias\controller\admin_StudManPopUp_controller.py", line 153, in _create_student
+    raise Exception('Failed to create student record')
+Exception: Failed to create student record
+
+---
+Traceback (most recent call last):
+  File "C:\Burias\controller\admin_StudManPopUp_controller.py", line 167, in _create_student
+    raise Exception('Failed to create student record (no student_id)')
+Exception: Failed to create student record (no student_id)
+
+---
+Traceback (most recent call last):
+  File "C:\Burias\controller\admin_StudManPopUp_controller.py", line 167, in _create_student
+    raise Exception('Failed to create student record (no student_id)')
+Exception: Failed to create student record (no student_id)
+
+---
+Traceback (most recent call last):
+  File "C:\Burias\controller\admin_StudManPopUp_controller.py", line 167, in _create_student
+    raise Exception('Failed to create student record (no student_id)')
+Exception: Failed to create student record (no student_id)
+
+---
+Traceback (most recent call last):
+  File "C:\Burias\controller\admin_StudManPopUp_controller.py", line 167, in _create_student
+    raise Exception('Failed to create student record (no student_id)')
+Exception: Failed to create student record (no student_id)
+
+---
+Traceback (most recent call last):
+  File "C:\Burias\controller\admin_StudManPopUp_controller.py", line 167, in _create_student
+    raise Exception('Failed to create student record (no student_id)')
+Exception: Failed to create student record (no student_id)
+
+---
+Traceback (most recent call last):
+  File "C:\Burias\controller\admin_StudManPopUp_controller.py", line 167, in _create_student
+    raise Exception('Failed to create student record (no student_id)')
+Exception: Failed to create student record (no student_id)

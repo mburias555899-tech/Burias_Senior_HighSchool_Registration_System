@@ -1,0 +1,86 @@
+[2026-01-23 13:09:55] handle_submit: get_form_data failed: type object 'Qt' has no attribute 'ISODate'
+[2026-01-23 13:10:59] handle_submit: clicked
+[2026-01-23 13:10:59] _create_student: started
+[2026-01-23 13:10:59] _create_student: email=None
+[2026-01-23 13:11:22] handle_submit: clicked
+[2026-01-23 13:11:22] _create_student: started
+[2026-01-23 13:11:22] _create_student: email=ujhchjxh
+[2026-01-23 13:11:22] _create_student: found_user=False
+[2026-01-23 13:11:23] _create_student: user_id=10
+[2026-01-23 13:11:23] _create_student: student_id=4
+[2026-01-23 13:11:23] _create_student: registration_id=4
+[2026-01-23 13:11:23] _create_student: success
+[2026-01-23 13:30:46] handle_submit: get_form_data failed: 'AdminStudManPopUpView' object has no attribute 'first_name'
+[2026-01-23 13:32:01] handle_submit: clicked
+[2026-01-23 13:32:01] _create_student: started
+[2026-01-23 13:32:01] _create_student: email=new
+[2026-01-23 13:32:01] _create_student: found_user=False
+[2026-01-23 13:32:01] _create_student: user_id=11
+[2026-01-23 13:36:13] handle_submit: clicked
+[2026-01-23 13:36:13] _create_student: started
+[2026-01-23 13:36:13] _create_student: email=NEEWWW
+[2026-01-23 13:36:13] _create_student: found_user=False
+[2026-01-23 13:36:13] _create_student: user_id=12
+[2026-01-23 13:36:13] _create_student: create_student returned None, trying lookup by email
+[2026-01-23 13:38:34] handle_submit: clicked
+[2026-01-23 13:38:34] _create_student: started
+[2026-01-23 13:38:34] _create_student: email=njslcns
+[2026-01-23 13:38:34] _create_student: found_user=False
+[2026-01-23 13:38:34] _create_student: user_id=13
+[2026-01-23 13:38:34] _create_student: create_student returned None, trying lookup by email
+[2026-01-23 13:41:05] handle_submit: clicked
+[2026-01-23 13:41:05] _create_student: started
+[2026-01-23 13:41:05] _create_student: email=cdds
+[2026-01-23 13:41:05] _create_student: found_user=False
+[2026-01-23 13:41:06] _create_student: user_id=14
+[2026-01-23 13:41:06] _create_student: student_id=5
+[2026-01-23 13:41:06] _create_student: registration_id=5
+[2026-01-23 13:41:06] _create_student: success
+[2026-01-23 14:00:34] handle_submit: clicked
+[2026-01-23 14:00:34] _create_student: started
+[2026-01-23 14:00:34] _create_student: email=bjwdbjbfsbfbfsb
+[2026-01-23 14:00:34] _create_student: found_user=False
+[2026-01-23 14:00:34] _create_student: user_id=15
+[2026-01-23 14:00:34] _create_student: student_id=6
+[2026-01-23 14:00:35] _create_student: registration_id=6
+[2026-01-23 14:00:35] _create_student: success
+[2026-01-23 15:14:29] handle_submit: clicked
+[2026-01-23 15:14:29] _create_student: started
+[2026-01-23 15:14:29] _create_student: email=student1@gmail.com
+[2026-01-23 15:14:29] _create_student: found_user=False
+[2026-01-23 15:14:30] _create_student: user_id=16
+[2026-01-23 15:14:30] _create_student: student_id=7
+[2026-01-23 15:14:30] _create_student: registration_id=7
+[2026-01-23 15:14:30] _create_student: success
+[2026-01-28 00:03:28] handle_submit: clicked
+[2026-01-28 00:03:28] _create_student: started
+[2026-01-28 00:03:28] _create_student: email=reg1@gmail.com
+[2026-01-28 00:03:28] _create_student: found_user=False
+[2026-01-28 00:03:28] _create_student: user_id=27
+[2026-01-28 00:03:28] _create_student: create_student returned None, trying lookup by email
+[2026-01-28 00:03:37] handle_submit: clicked
+[2026-01-28 00:03:37] _create_student: started
+[2026-01-28 00:03:37] _create_student: email=reg1@gmail.com
+[2026-01-28 00:03:37] _create_student: found_user=True
+[2026-01-28 00:03:38] _create_student: user_id=27
+[2026-01-28 00:03:38] _create_student: create_student returned None, trying lookup by email
+[2026-01-28 00:03:59] handle_submit: clicked
+[2026-01-28 00:03:59] _create_student: started
+[2026-01-28 00:03:59] _create_student: email=reg1@gmail.com
+[2026-01-28 00:03:59] _create_student: found_user=True
+[2026-01-28 00:04:00] _create_student: user_id=27
+[2026-01-28 00:04:00] _create_student: create_student returned None, trying lookup by email
+[2026-01-28 01:55:27] handle_submit: clicked
+[2026-01-28 01:55:27] _create_student: started
+[2026-01-28 01:55:27] _create_student: email=registrar2
+[2026-01-28 01:55:27] _create_student: found_user=False
+[2026-01-28 01:55:27] _create_student: user_id=28
+[2026-01-28 01:55:27] _create_student: create_student returned None, trying lookup by email
+[2026-01-28 02:01:09] handle_submit: clicked
+[2026-01-28 02:01:09] _create_student: started
+[2026-01-28 02:01:09] _create_student: email=registrar2
+[2026-01-28 02:01:09] _create_student: found_user=True
+[2026-01-28 02:01:10] _create_student: user_id=28
+[2026-01-28 02:01:10] _create_student: student_id=4
+[2026-01-28 02:01:10] _create_student: registration_id=10
+[2026-01-28 02:01:10] _create_student: success
