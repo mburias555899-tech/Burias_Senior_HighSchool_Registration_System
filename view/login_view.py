@@ -8,18 +8,29 @@ from PyQt6.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
 from PyQt6.QtCore import Qt, QSize
 from PyQt6.QtGui import QFont, QPixmap, QIcon, QColor
 import os
+import logging
 
 
 class LoginView(QMainWindow):
     """Login window UI matching sample design"""
 
     def __init__(self):
+        logging.debug("LoginView.__init__ start")
         super().__init__()
         self.error_label = None
         self.login_button = None
         self.controller = None
-        self.init_ui()
-        self.apply_styles()
+        try:
+            logging.debug("LoginView.init_ui start")
+            self.init_ui()
+            logging.debug("LoginView.init_ui end")
+        except Exception:
+            logging.exception("LoginView.init_ui failed")
+        try:
+            self.apply_styles()
+        except Exception:
+            logging.exception("LoginView.apply_styles failed")
+        logging.debug("LoginView.__init__ end")
 
     def set_controller(self, controller):
         """Set the controller for this view"""

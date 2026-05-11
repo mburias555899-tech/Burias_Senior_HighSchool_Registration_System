@@ -7,15 +7,18 @@ Handles authentication logic and validation
 """
 
 from model.user_model import UserModel
+import logging
 
 
 class LoginController:
     """Handle login business logic and delegate navigation to MainController"""
 
     def __init__(self, view, main_controller):
+        logging.debug("LoginController.__init__ start")
         self.view = view
         self.user_model = UserModel()
         self.main_controller = main_controller
+        logging.debug("LoginController.__init__ end")
 
     def login(self, username, password):
         """Main login handler"""

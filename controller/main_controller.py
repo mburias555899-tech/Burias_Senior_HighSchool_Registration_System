@@ -4,18 +4,22 @@ Coordinates navigation between login and dashboards
 """
 from PyQt6.QtWidgets import QApplication
 from PyQt6.QtCore import Qt
+import logging
 
 from view.login_view import LoginView
 from controller.login_controller import LoginController
 from controller.admin_controller import AdminController
+from controller.registrar_reports_controller import ReportController
 
 
 class MainController:
 	"""Orchestrates application flow and view switching"""
 
 	def __init__(self, app: QApplication):
+		logging.debug("MainController.__init__ start")
 		self.app = app
 		self.login_view = LoginView()
+		logging.debug("LoginView created")
 		self.current_controller = None
 
 		# ✅ FIX: persist the currently logged-in user id so other pages can reuse it
@@ -23,8 +27,12 @@ class MainController:
 		self.user_data = {}   # optional container that other controllers may read
 
 		# Create login controller and wire it
-		self.login_controller = LoginController(self.login_view, self)
-		self.login_view.set_controller(self.login_controller)
+		try:
+			self.login_controller = LoginController(self.login_view, self)
+			self.login_view.set_controller(self.login_controller)
+		except Exception:
+			logging.exception("Failed to create LoginController")
+		logging.debug("MainController.__init__ end")
 
 	# ✅ FIX: helper to remember who is logged in
 	def _set_current_user(self, user_id):
@@ -38,6 +46,34 @@ class MainController:
 	# ✅ FIX: helper to use stored user id when navigation passes None
 	def _resolve_user_id(self, user_id):
 		return user_id if user_id is not None else self.current_user_id
+
+	def _embed_into_parent(self, parent, view):
+		"""Embed the most appropriate inner widget of `view` into `parent`.
+
+		This prevents embedding a full view (with its own sidebar) into the
+		dashboard and avoids duplicate sidebars.
+		"""
+		if parent is None or view is None:
+			return
+		# attempt to unwrap common content container attributes
+		widget = None
+		for attr in ('content_frame', 'content', 'body_container', 'content_widget'):
+			try:
+				candidate = getattr(view, attr, None)
+				if candidate is not None:
+					widget = candidate
+					break
+			except Exception:
+				pass
+		if widget is None:
+			widget = view
+		try:
+			parent.set_main_content(widget)
+		except Exception:
+			try:
+				parent.set_main_content(view)
+			except Exception:
+				pass
 
 	def show_login(self):
 		# Close any open dashboard
@@ -87,12 +123,50 @@ class MainController:
 			except Exception:
 				pass
 
-	def show_registrar_dashboard(self, user_id):
+	def show_registrar_dashboard(self, user_id, parent=None):
+		"""Show the registrar dashboard.
+
+		If `parent` is provided and supports `set_main_content`, embed the dashboard
+		view into the parent instead of opening a new top-level window.
+		"""
 		user_id = self._resolve_user_id(user_id)
 		self._set_current_user(user_id)
 		print(f"MainController: show_registrar_dashboard user_id={user_id}")
 
+		# If caller didn't provide a parent, but we are already inside a registrar
+		# view that supports embedding, use it so navigation stays in the same window.
+		previous = getattr(self, 'current_controller', None)
+		try:
+			if parent is None and previous is not None and hasattr(previous, 'view') and hasattr(previous.view, 'set_main_content'):
+				parent = previous.view
+		except Exception:
+			pass
+
 		from controller.registrar_dashboard_controller import RegistrarDashboardController
+
+		# Reuse existing controller/view when possible to avoid duplicates
+		if isinstance(getattr(self, 'current_controller', None), RegistrarDashboardController):
+			existing = self.current_controller
+			try:
+				# if parent supports embedding, embed existing view
+				if parent is not None and hasattr(parent, 'set_main_content') and hasattr(existing, 'view') and existing.view is not None:
+					try:
+						self._embed_into_parent(parent, existing.view)
+						return
+					except Exception:
+						pass
+				# otherwise, just ensure the existing view is shown
+				if hasattr(existing, 'view') and existing.view is not None:
+					try:
+						if hasattr(existing.view, 'showMaximized'):
+							existing.view.showMaximized()
+						else:
+							existing.view.show()
+						return
+					except Exception:
+						pass
+			except Exception:
+				pass
 
 		try:
 			self.current_controller = RegistrarDashboardController(self, user_id)
@@ -105,7 +179,7 @@ class MainController:
 		view = None
 		if hasattr(self.current_controller, "open_view"):
 			try:
-				view = self.current_controller.open_view(parent=None)
+				view = self.current_controller.open_view(parent=parent)
 			except Exception:
 				view = None
 		elif hasattr(self.current_controller, "show"):
@@ -115,6 +189,19 @@ class MainController:
 				pass
 
 		try:
+			# If embedding is requested and possible, embed the view into parent
+			if parent is not None and view is not None:
+				try:
+					if hasattr(parent, "set_main_content"):
+						try:
+							self._embed_into_parent(parent, view)
+							self.current_controller = self.current_controller
+							return
+						except Exception:
+							pass
+				except Exception:
+					pass
+
 			self.login_view.close()
 		except Exception:
 			pass
@@ -141,6 +228,8 @@ class MainController:
 								pass
 					except Exception:
 						pass
+				except Exception:
+					pass
 		except Exception:
 			try:
 				self.show_login()
@@ -220,7 +309,7 @@ class MainController:
 			self.current_controller = None
 		self.show_login()
 
-	def show_registration(self, user_id=None):
+	def show_registration(self, user_id=None, parent=None):
 		"""Open the registrar registration list view (used by registrar menu)."""
 		user_id = self._resolve_user_id(user_id)
 		self._set_current_user(user_id)
@@ -228,6 +317,26 @@ class MainController:
 		from controller.registrar_registration_controller import (
 			RegistrarRegistrationController,
 		)
+
+		# Reuse existing registration controller when appropriate
+		if isinstance(getattr(self, 'current_controller', None), RegistrarRegistrationController):
+			existing = self.current_controller
+			try:
+				if (getattr(existing, 'user_id', None) == user_id) or user_id is None:
+					if parent is not None and hasattr(parent, 'set_main_content') and hasattr(existing, 'view') and existing.view is not None:
+						try:
+							self._embed_into_parent(parent, existing.view)
+							return
+						except Exception:
+							pass
+					try:
+						if hasattr(existing, 'view') and existing.view is not None:
+							existing.view.show()
+							return
+					except Exception:
+						pass
+			except Exception:
+				pass
 
 		try:
 			self.current_controller = RegistrarRegistrationController(self, user_id)
@@ -240,7 +349,7 @@ class MainController:
 		view = None
 		if hasattr(self.current_controller, "open_view"):
 			try:
-				view = self.current_controller.open_view(parent=None)
+				view = self.current_controller.open_view(parent=parent)
 			except Exception:
 				view = None
 		elif hasattr(self.current_controller, "show"):
@@ -253,6 +362,19 @@ class MainController:
 			self.login_view.close()
 		except Exception:
 			pass
+
+		# If parent supports embedding, embed and return
+		if parent is not None and view is not None:
+			try:
+				if hasattr(parent, "set_main_content"):
+					try:
+						self._embed_into_parent(parent, view)
+						self.current_controller = self.current_controller
+						return
+					except Exception:
+						pass
+			except Exception:
+				pass
 
 		if view is not None:
 			try:
@@ -277,7 +399,7 @@ class MainController:
 				except Exception:
 					pass
 
-	def show_validation(self, user_id=None):
+	def show_validation(self, user_id=None, parent=None):
 		"""Open the registrar validation view (pending registrations only)."""
 		try:
 			user_id = self._resolve_user_id(user_id)
@@ -288,6 +410,32 @@ class MainController:
 			)
 
 			previous = getattr(self, "current_controller", None)
+
+			# Reuse existing validation controller if present
+			if isinstance(previous, RegistrarValidationController):
+				existing = previous
+				try:
+					if (getattr(existing, 'user_id', None) == user_id) or user_id is None:
+						# prefer embedding into previous host or provided parent
+						parent_candidate = None
+						if hasattr(existing, 'view') and hasattr(existing.view, 'set_main_content'):
+							parent_candidate = existing.view
+						if parent_candidate is not None and hasattr(parent_candidate, 'set_main_content') and hasattr(existing, 'view') and existing.view is not None:
+							try:
+								self._embed_into_parent(parent_candidate, existing.view)
+								self.current_controller = existing
+								return
+							except Exception:
+								pass
+						try:
+							if hasattr(existing, 'view') and existing.view is not None:
+								existing.view.show()
+								self.current_controller = existing
+								return
+						except Exception:
+							pass
+				except Exception:
+					pass
 
 			val_controller = RegistrarValidationController(self, user_id)
 
@@ -303,11 +451,27 @@ class MainController:
 					and hasattr(previous, "view")
 					and hasattr(previous.view, "set_main_content")
 				):
-					previous.view.set_main_content(view)
-					self.current_controller = val_controller
-					return
+					try:
+						self._embed_into_parent(previous.view, view)
+						self.current_controller = val_controller
+						return
+					except Exception:
+						pass
 			except Exception:
 				pass
+
+			# If parent supports embedding, embed into parent
+			if parent is not None and view is not None:
+				try:
+					if hasattr(parent, "set_main_content"):
+						try:
+							self._embed_into_parent(parent, view)
+							self.current_controller = val_controller
+							return
+						except Exception:
+							pass
+				except Exception:
+					pass
 
 			self.current_controller = val_controller
 			try:
@@ -326,26 +490,46 @@ class MainController:
 			except Exception:
 				pass
 
-	def show_reports(self, user_id=None):
+	def show_reports(self, user_id=None, parent=None):
 		"""Open the registrar reports view (used by registrar menu)."""
 		try:
 			user_id = self._resolve_user_id(user_id)
 			self._set_current_user(user_id)
 
-			from controller.registrar_reports_controller import RegistrarReportController
+			from controller.registrar_reports_controller import ReportController
+
+			# Reuse existing reports controller when possible
+			if isinstance(getattr(self, 'current_controller', None), ReportController):
+				existing = self.current_controller
+				try:
+					if (getattr(existing, 'user_id', None) == user_id) or user_id is None:
+						if parent is not None and hasattr(parent, 'set_main_content') and hasattr(existing, 'view') and existing.view is not None:
+							try:
+								self._embed_into_parent(parent, existing.view)
+								return
+							except Exception:
+								pass
+						try:
+							if hasattr(existing, 'view') and existing.view is not None:
+								existing.view.show()
+								return
+						except Exception:
+							pass
+				except Exception:
+					pass
 
 			try:
-				self.current_controller = RegistrarReportController(self, user_id)
+				self.current_controller = ReportController(self, user_id)
 			except TypeError:
 				try:
-					self.current_controller = RegistrarReportController(self)
+					self.current_controller = ReportController(self)
 				except TypeError:
-					self.current_controller = RegistrarReportController()
+					self.current_controller = ReportController()
 
 			view = None
 			if hasattr(self.current_controller, "open_view"):
 				try:
-					view = self.current_controller.open_view(parent=None)
+					view = self.current_controller.open_view(parent=parent)
 				except Exception:
 					view = None
 			elif hasattr(self.current_controller, "show"):
@@ -355,6 +539,18 @@ class MainController:
 					pass
 
 			try:
+				# If embedding requested and parent supports it, embed
+				if parent is not None and view is not None:
+					try:
+						if hasattr(parent, "set_main_content"):
+							try:
+								self._embed_into_parent(parent, view)
+								self.current_controller = self.current_controller
+								return
+							except Exception:
+								pass
+					except Exception:
+						pass
 				self.login_view.close()
 			except Exception:
 				pass

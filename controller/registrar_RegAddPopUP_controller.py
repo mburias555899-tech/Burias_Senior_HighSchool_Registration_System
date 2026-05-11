@@ -237,6 +237,62 @@ class RegistrarRegAddPopupController:
                 except Exception:
                     pass
 
+            # After successful creation, navigate to Validation so registrar can approve immediately.
+            try:
+                pc = self.parent_controller
+                host = None
+                if pc is not None:
+                    # resolve likely host/view
+                    host = getattr(pc, 'host', None) or getattr(pc, 'view', None)
+
+                    # 1) if parent controller exposes an embedded helper, prefer it
+                    if hasattr(pc, 'open_validation_embedded'):
+                        try:
+                            pc.open_validation_embedded()
+                            return True
+                        except Exception:
+                            pass
+
+                    # 2) if parent controller can directly show validation, call it
+                    if hasattr(pc, 'show_validation'):
+                        try:
+                            try:
+                                pc.show_validation(self.user_id, parent=host)
+                            except TypeError:
+                                pc.show_validation(self.user_id)
+                            return True
+                        except Exception:
+                            pass
+
+                    # 3) if parent has a main_controller, ask it to show validation
+                    mc = getattr(pc, 'main_controller', None)
+                    if mc is not None and hasattr(mc, 'show_validation'):
+                        try:
+                            try:
+                                mc.show_validation(self.user_id, parent=host)
+                            except TypeError:
+                                mc.show_validation(self.user_id)
+                            return True
+                        except Exception:
+                            pass
+
+                # 4) last-resort: try to find a global MainController on the view hierarchy
+                try:
+                    if getattr(self, 'view', None) is not None:
+                        parent_widget = self.view.parent()
+                        if parent_widget is not None and hasattr(parent_widget, 'main_controller'):
+                            try:
+                                mc2 = getattr(parent_widget, 'main_controller')
+                                if mc2 and hasattr(mc2, 'show_validation'):
+                                    mc2.show_validation(self.user_id)
+                                    return True
+                            except Exception:
+                                pass
+                except Exception:
+                    pass
+            except Exception:
+                pass
+
             return True
 
         except Exception as e:

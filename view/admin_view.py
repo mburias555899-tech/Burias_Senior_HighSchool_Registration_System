@@ -15,12 +15,6 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QPixmap
-from matplotlib.figure import Figure
-
-try:
-    from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
-except Exception:
-    from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
 
 import os
 
@@ -604,6 +598,16 @@ class AdminView(QMainWindow):
     def update_bar_chart(self, counts: dict, reg_counts: dict = None):
         try:
             if self.bar_canvas is None:
+                try:
+                    from matplotlib.figure import Figure
+                    try:
+                        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+                    except Exception:
+                        from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
+                except Exception as e:
+                    print("matplotlib import failed:", e)
+                    return
+
                 self.bar_fig = Figure(figsize=(6.4, 2.6), dpi=100)
                 self.bar_canvas = FigureCanvas(self.bar_fig)
                 try:

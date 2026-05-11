@@ -466,21 +466,103 @@ class AdminStudentRecordsController:
             pass
 
     def remove_student(self, student):
-        # Confirm archiving
+        # Ask for archive reason, require it, then archive
         try:
             parent = self.view
             sid = student.get('student_id')
             uid = student.get('user_id')
             uname = student.get('email') or student.get('username') or ''
 
-            ok = QMessageBox.question(
-                parent,
-                'Confirm Archive',
-                f"Archive student {sid} ({uname})?",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
-            )
-            if ok != QMessageBox.StandardButton.Yes:
+            # Build a modal dialog to collect archive reason
+            try:
+                from PyQt6.QtWidgets import QDialog, QVBoxLayout, QLabel, QComboBox, QLineEdit, QPushButton, QDialogButtonBox
+
+                dlg = QDialog(parent)
+                dlg.setWindowTitle('Archive Student - Reason')
+                layout = QVBoxLayout()
+
+                lbl = QLabel(f"Provide reason for archiving {sid} ({uname}):")
+                layout.addWidget(lbl)
+
+                reason_cb = QComboBox()
+                reasons = [
+                    'Graduated',
+                    'Transferred',
+                    'Disciplinary',
+                    'No Longer Enrolled',
+                    'Other'
+                ]
+                reason_cb.addItems(reasons)
+                layout.addWidget(reason_cb)
+
+                other_input = QLineEdit()
+                other_input.setPlaceholderText('If Other, enter details here')
+                other_input.setVisible(False)
+                layout.addWidget(other_input)
+
+                # show/hide other_input when 'Other' selected
+                try:
+                    def _on_reason_changed(idx):
+                        try:
+                            txt = reason_cb.currentText() or ''
+                            other_input.setVisible(txt.strip().upper() == 'OTHER')
+                        except Exception:
+                            pass
+                    reason_cb.currentIndexChanged.connect(_on_reason_changed)
+                except Exception:
+                    pass
+
+                buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+                layout.addWidget(buttons)
+
+                def _accept():
+                    # validation: if Other selected, require non-empty other_input
+                    try:
+                        sel = (reason_cb.currentText() or '').strip()
+                        if sel.upper() == 'OTHER' and not (other_input.text() or '').strip():
+                            QMessageBox.warning(dlg, 'Required', 'Please provide details for "Other" reason.')
+                            return
+                    except Exception:
+                        pass
+                    dlg.accept()
+
+                def _reject():
+                    dlg.reject()
+
+                try:
+                    buttons.accepted.connect(_accept)
+                    buttons.rejected.connect(_reject)
+                except Exception:
+                    pass
+
+                dlg.setLayout(layout)
+                ok = dlg.exec()
+            except Exception:
+                # fallback to simple confirmation if dialog creation fails
+                ok = QMessageBox.question(
+                    parent,
+                    'Confirm Archive',
+                    f"Archive student {sid} ({uname})?",
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+                )
+
+            # If user cancelled dialog or answered No, abort
+            if not ok or (hasattr(ok, 'button') and ok != QDialog.Accepted and ok != QMessageBox.StandardButton.Yes):
                 return
+
+            # Determine selected reason
+            try:
+                reason = None
+                if 'reason_cb' in locals():
+                    reason = (reason_cb.currentText() or '').strip()
+                    if reason.upper() == 'OTHER':
+                        reason = (other_input.text() or '').strip()
+                else:
+                    reason = 'Archived via admin'
+                if not reason:
+                    reason = 'Archived via admin'
+            except Exception:
+                reason = 'Archived via admin'
 
             updated = False
             # update user status to INACTIVE
@@ -497,7 +579,7 @@ class AdminStudentRecordsController:
                     sm = self.parent_controller.student_model
                     updates = {
                         'status': 'ARCHIVED',
-                        'archived_reason': 'Archived via admin',
+                        'archived_reason': reason,
                         'archived_at': datetime.now().isoformat()
                     }
                     ok2 = sm.update_student(sid, updates)
@@ -506,26 +588,32 @@ class AdminStudentRecordsController:
                 pass
 
             if updated:
-                QMessageBox.information(parent, 'Archived', 'Student archived.')
+                try:
+                    QMessageBox.information(parent, 'Archived', 'Student archived.')
+                except Exception:
+                    pass
                 try:
                     # refresh cached list
-                        if self.parent_controller is not None and hasattr(self.parent_controller, 'student_model'):
-                            students = self.parent_controller.student_model.get_all_students() or []
-                        elif StudentModel is not None:
-                            students = StudentModel().get_all_students() or []
-                        else:
-                            students = []
-                        # re-normalize after changes
-                        try:
-                            self._students = self._normalize_students(students)
-                        except Exception:
-                            self._students = students or []
-                        self.view.load_students(self._filtered_students())
+                    if self.parent_controller is not None and hasattr(self.parent_controller, 'student_model'):
+                        students = self.parent_controller.student_model.get_all_students() or []
+                    elif StudentModel is not None:
+                        students = StudentModel().get_all_students() or []
+                    else:
+                        students = []
+                    # re-normalize after changes
+                    try:
+                        self._students = self._normalize_students(students)
+                    except Exception:
+                        self._students = students or []
+                    self.view.load_students(self._filtered_students())
                 except Exception:
                     pass
                 return
 
-            QMessageBox.warning(parent, 'Error', 'Failed to archive student.')
+            try:
+                QMessageBox.warning(parent, 'Error', 'Failed to archive student.')
+            except Exception:
+                pass
         except Exception:
             pass
 

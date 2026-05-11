@@ -28,14 +28,15 @@ class StudentModel:
                     s.middle_name,
                     s.last_name,
                     s.gender,
-                    s.date_of_birth,
-                    s.contact_number,
+                    s.birth_date AS date_of_birth,
+                    s.phone AS contact_number,
                     s.address,
                     s.created_at,
                     u.username AS email,
+                    u.status AS user_status,
                     r.track,
                     r.strand,
-                    r.grade_level,
+                    r.year_level AS grade_level,
                     r.school_year
                 FROM students s
                 LEFT JOIN users u 
@@ -77,9 +78,10 @@ class StudentModel:
                 SELECT 
                     s.*,
                     u.username AS email,
+                    u.status AS user_status,
                     r.track,
                     r.strand,
-                    r.grade_level,
+                    r.year_level AS grade_level,
                     r.school_year
                 FROM students s
                 LEFT JOIN users u 

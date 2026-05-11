@@ -7,6 +7,7 @@ from model.user_model import UserModel
 from model.student_model import StudentModel
 from model.registration_model import RegistrationModel
 from view.admin_view import AdminView
+import logging
 
 
 class AdminController:
@@ -21,7 +22,7 @@ class AdminController:
 
         self.view = AdminView()
         self.view.set_controller(self)
-        print(f"AdminController initialized for user_id={user_id}")
+        logging.debug(f"AdminController initialized for user_id={user_id}")
 
         self.load_all_data()
 

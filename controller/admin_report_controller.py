@@ -1,7 +1,11 @@
-"""Admin Report Controller (logic-only)
-Handles building account statistics from the database and generating a PDF report.
+"""
+Admin Report Controller
+Handles the Admin "Accounts Report" view: computes account counts for a date range
+and exports a PDF. Mirrors the Registrar reports behavior but for user accounts.
 """
 from datetime import datetime, date
+from typing import Optional
+
 from model.user_model import UserModel
 
 
@@ -15,12 +19,23 @@ class AdminReportController:
         from view.admin_report_view import AdminReportView
 
         self.view = AdminReportView(parent)
-        self.view.set_controller(self)
-
-        # wire buttons
         try:
-            self.view.refresh_btn.clicked.connect(self.refresh_report)
-            self.view.print_btn.clicked.connect(self.print_report)
+            self.view.set_controller(self)
+        except Exception:
+            pass
+
+        # wire basic buttons if present
+        try:
+            if hasattr(self.view, 'refresh_btn'):
+                try:
+                    self.view.refresh_btn.clicked.connect(self.refresh_report)
+                except Exception:
+                    pass
+            if hasattr(self.view, 'print_btn'):
+                try:
+                    self.view.print_btn.clicked.connect(self.print_report)
+                except Exception:
+                    pass
         except Exception:
             pass
 
@@ -50,7 +65,6 @@ class AdminReportController:
         except Exception:
             pass
 
-        # populate detail rows (list of student accounts matching the date range)
         try:
             if hasattr(self.view, 'update_detail_rows'):
                 self.view.update_detail_rows(filtered)
@@ -61,8 +75,7 @@ class AdminReportController:
 
     def _fetch_users(self):
         try:
-            users = self.user_model.get_all_users() or []
-            return users
+            return self.user_model.get_all_users() or []
         except Exception:
             return []
 
@@ -76,7 +89,6 @@ class AdminReportController:
             if created is None:
                 continue
 
-            # created may be datetime or string
             try:
                 if isinstance(created, str):
                     created_dt = datetime.fromisoformat(created)
@@ -84,28 +96,21 @@ class AdminReportController:
                     created_dt = created
             except Exception:
                 try:
-                    # fallback: convert via strptime
                     created_dt = datetime.strptime(str(created), "%Y-%m-%d %H:%M:%S")
                 except Exception:
                     continue
 
             created_date = created_dt.date()
-
             if start and created_date < start:
                 continue
             if end and created_date > end:
                 continue
-
             out.append(u)
 
         return out
 
     def print_report(self):
-        """Generate a PDF report for the current date range and prompt to save it.
-
-        This method is controller-logic: it will ask the user for a filename
-        using a save dialog, then build a PDF using reportlab.
-        """
+        """Generate and save a PDF of the current report range."""
         try:
             from PyQt6.QtWidgets import QFileDialog, QMessageBox
         except Exception:
@@ -113,9 +118,11 @@ class AdminReportController:
             QMessageBox = None
 
         data = self.refresh_report()
-        start, end = self.view.get_date_range()
+        try:
+            start, end = self.view.get_date_range()
+        except Exception:
+            start, end = None, None
 
-        # ask user where to save
         save_path = None
         try:
             if QFileDialog and self.view:
@@ -126,10 +133,8 @@ class AdminReportController:
             save_path = None
 
         if not save_path:
-            # user cancelled or dialog unavailable
             return False
 
-        # build PDF
         try:
             from reportlab.lib.pagesizes import letter
             from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
@@ -141,19 +146,13 @@ class AdminReportController:
             styles = getSampleStyleSheet()
             elems = []
 
-            title = Paragraph("Student Accounts Report", styles["Title"])
-            elems.append(title)
-
+            elems.append(Paragraph("Student Accounts Report", styles["Title"]))
             range_text = f"Date range: {start.isoformat()} to {end.isoformat()}" if start and end else "Date range: All"
-            # center the date range line on the page
-            styles_center = getSampleStyleSheet()
-            center_style = styles_center["Normal"].clone('centered')
+            center_style = styles["Normal"].clone('center')
             center_style.alignment = TA_CENTER
             elems.append(Paragraph(range_text, center_style))
-            # keep the summary table close to the date range so it appears near the top
             elems.append(Spacer(1, 6))
 
-            # summary table
             summary_data = [
                 ["Metric", "Value"],
                 ["Total Student Accounts", str(data.get("total", 0))],
@@ -170,7 +169,6 @@ class AdminReportController:
             elems.append(t)
             elems.append(Spacer(1, 12))
 
-            # detail rows (email, role, status, created_at-date-only)
             detail = [["Email", "Role", "Status", "Created At"]]
             for u in data.get("users", []):
                 created = u.get("created_at")
@@ -179,13 +177,11 @@ class AdminReportController:
                     if created is None:
                         created_date_str = ""
                     elif isinstance(created, str):
-                        # try to parse ISO-like string and take date portion
                         try:
                             created_date_str = datetime.fromisoformat(created).date().isoformat()
                         except Exception:
                             created_date_str = str(created)[:10]
                     else:
-                        # assume datetime-like
                         created_date_str = created.date().isoformat()
                 except Exception:
                     created_date_str = str(created)[:10]
@@ -198,7 +194,6 @@ class AdminReportController:
                 ])
 
             if len(detail) > 1:
-                # set column widths for a wider, readable layout
                 dt = Table(detail, repeatRows=1, colWidths=[300, 80, 80, 120])
                 dt.setStyle(TableStyle([
                     ("GRID", (0, 0), (-1, -1), 0.25, colors.black),
@@ -210,9 +205,7 @@ class AdminReportController:
 
             if QMessageBox and self.view:
                 QMessageBox.information(self.view, "Saved", f"Report saved to {save_path}")
-
             return True
-
         except Exception as e:
             try:
                 if QMessageBox and self.view:

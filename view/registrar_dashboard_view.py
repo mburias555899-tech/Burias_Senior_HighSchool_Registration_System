@@ -58,8 +58,37 @@ class RegistrarDashboardView(QWidget):
                 b.setFixedHeight(56)
             except Exception:
                 pass
-            b.setObjectName("navButton")
+            try:
+                b.setObjectName("navButton")
+            except Exception:
+                pass
             sb_layout.addWidget(b)
+
+        # Debug: log button clicks at the view level to ensure UI emits signals
+        try:
+            def _make_click_logger(name):
+                def _log(*_a):
+                    print(f"DEBUG: RegistrarDashboardView button clicked: {name}")
+                return _log
+
+            try:
+                self.dashboard_btn.clicked.connect(_make_click_logger('dashboard'))
+            except Exception:
+                pass
+            try:
+                self.registration_btn.clicked.connect(_make_click_logger('registration'))
+            except Exception:
+                pass
+            try:
+                self.validation_btn.clicked.connect(_make_click_logger('validation'))
+            except Exception:
+                pass
+            try:
+                self.report_btn.clicked.connect(_make_click_logger('reports'))
+            except Exception:
+                pass
+        except Exception:
+            pass
 
         # Logout button placed last and styled separately
         try:
@@ -234,12 +263,26 @@ class RegistrarDashboardView(QWidget):
                             except Exception:
                                 pass
                     # If widget is None, treat as a request to restore header-only body (no embedded content)
-                    if widget is not None:
-                        bl.addWidget(widget)
+                    if widget is None:
                         return
-                    else:
-                        # nothing to add — keep header and leave body container empty
-                        return
+
+                    # If caller passed a full view (which may include its own sidebar), prefer embedding
+                    # the view's inner content area to avoid nested sidebars. Try common attribute names.
+                    def _unwrap(w):
+                        if w is None:
+                            return None
+                        for attr in ('content_frame', 'content', 'body_container', 'content_widget', 'content_layout'):
+                            try:
+                                child = getattr(w, attr, None)
+                                if child is not None:
+                                    return child
+                            except Exception:
+                                pass
+                        return w
+
+                    widget_to_add = _unwrap(widget)
+                    bl.addWidget(widget_to_add)
+                    return
                 except Exception:
                     pass
             # fallback: replace the whole content widget (legacy behavior)

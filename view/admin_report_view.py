@@ -18,140 +18,150 @@ class AdminReportView(QWidget):
         self.controller = controller
 
     def init_ui(self):
+        # Make the Admin Reports view match the Registrar Reports layout
         self.setWindowTitle("Admin - Accounts Report")
-        layout = QVBoxLayout()
+
+        root = QHBoxLayout()
+
+        # Sidebar
+        sidebar = QFrame()
+        sidebar.setObjectName("sidebar")
+        sb_layout = QVBoxLayout()
+        sb_layout.setContentsMargins(12, 12, 12, 12)
+        sb_layout.setSpacing(16)
+
+        header_layout = QHBoxLayout()
+        header_layout.addStretch()
+        sb_layout.addLayout(header_layout)
+
+        # Admin nav buttons (kept simple)
+        self.dashboard_btn = QPushButton("Dashboard")
+        self.student_records_btn = QPushButton("Student Records")
+        self.staff_accounts_btn = QPushButton("Staff Accounts")
+        self.report_btn = QPushButton("Reports")
+        self.logout_btn = QPushButton("Logout")
+
+        for b in (self.dashboard_btn, self.student_records_btn, self.staff_accounts_btn, self.report_btn):
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.setFixedHeight(56)
+            b.setObjectName("navButton")
+            sb_layout.addWidget(b)
+
+        self.logout_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.logout_btn.setFixedHeight(56)
+        self.logout_btn.setObjectName("logoutButton")
+        sb_layout.addWidget(self.logout_btn)
+        sb_layout.addStretch()
+
+        sidebar.setLayout(sb_layout)
         try:
-            layout.setContentsMargins(12, 0, 12, 0)
-            layout.setSpacing(0)
+            sidebar.setFixedWidth(220)
         except Exception:
             pass
 
-        date_layout = QHBoxLayout()
-        date_layout.setContentsMargins(0, 0, 0, 0)
-        date_layout.setSpacing(8)
-        date_layout.addWidget(QLabel("From:"))
+        # Main content area
+        content = QFrame()
+        content_layout = QVBoxLayout()
+        content_layout.setContentsMargins(26, 22, 26, 22)
+        content_layout.setSpacing(14)
+
+        title = QLabel("Reports")
+        title.setStyleSheet("font-size:30px; font-weight:800;")
+        content_layout.addWidget(title)
+
+        # Date filters row (keep existing controls)
+        filter_row = QHBoxLayout()
+        filter_row.setSpacing(8)
+        filter_row.addWidget(QLabel("From:"))
         self.start_date = QDateEdit()
         self.start_date.setCalendarPopup(True)
         self.start_date.setDate(QDate.currentDate())
-        date_layout.addWidget(self.start_date)
-
-        date_layout.addWidget(QLabel("To:"))
+        filter_row.addWidget(self.start_date)
+        filter_row.addWidget(QLabel("To:"))
         self.end_date = QDateEdit()
         self.end_date.setCalendarPopup(True)
         self.end_date.setDate(QDate.currentDate())
-        date_layout.addWidget(self.end_date)
+        filter_row.addWidget(self.end_date)
 
         self.refresh_btn = QPushButton("Refresh")
-        date_layout.addWidget(self.refresh_btn)
-
         self.print_btn = QPushButton("Print PDF")
-        date_layout.addWidget(self.print_btn)
+        self.refresh_btn.setFixedWidth(90)
+        self.print_btn.setFixedWidth(90)
+        filter_row.addWidget(self.refresh_btn)
+        filter_row.addWidget(self.print_btn)
+        filter_row.addStretch()
 
-        date_widget = QWidget()
-        date_widget.setLayout(date_layout)
+        content_layout.addLayout(filter_row)
 
-        metrics = [
-            "Total Student Accounts",
-            "Active Accounts",
-            "Inactive Accounts",
-        ]
+        # Summary table (same as before)
+        metrics = ["Total Student Accounts", "Active Accounts", "Inactive Accounts"]
         self.summary_table = QTableWidget(len(metrics), 2)
         self.summary_table.setHorizontalHeaderLabels(["Metric", "Value"])
         self.summary_table.verticalHeader().setVisible(False)
         self.summary_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        try:
-            header = self.summary_table.horizontalHeader()
-            header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-            header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        except Exception:
-            pass
-        # Improve visuals: left-align metric, center value
         for r, m in enumerate(metrics):
-            item_metric = QTableWidgetItem(m)
-            item_metric.setTextAlignment(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
-            self.summary_table.setItem(r, 0, item_metric)
-
-            item_value = QTableWidgetItem("0")
-            item_value.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            self.summary_table.setItem(r, 1, item_value)
-
-        # Slight style tweak for readability
+            self.summary_table.setItem(r, 0, QTableWidgetItem(m))
+            self.summary_table.setItem(r, 1, QTableWidgetItem("0"))
         try:
-            self.summary_table.setStyleSheet(
-                "QTableWidget { font-size: 13px; } QHeaderView::section { font-weight: bold; }")
+            self.summary_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+            self.summary_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
         except Exception:
             pass
 
-        # Restrict the table's vertical size to fit its rows and avoid large blank area
+        content_layout.addWidget(self.summary_table)
+
+        # keep embedding compatibility
+        self.content_frame = content
+        self.content_layout = content_layout
+        content.setLayout(content_layout)
+
+        root.addWidget(sidebar)
+        root.addWidget(content)
+        self.setLayout(root)
+
+        # Styles similar to Registrar view
         try:
-            row_height = self.summary_table.verticalHeader().defaultSectionSize()
-            header_height = self.summary_table.horizontalHeader().height() or 30
-            frame = self.summary_table.frameWidth() * 2
-            total_height = header_height + (row_height * len(metrics)) + frame + 8
-            self.summary_table.setFixedHeight(total_height)
-            # allow the table to expand horizontally but cap its maximum width
-            self.summary_table.setMaximumWidth(900)
-            self.summary_table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        except Exception:
-            # fallback to a modest fixed height while allowing expansion
-            try:
-                self.summary_table.setFixedHeight(140)
-                self.summary_table.setMaximumWidth(900)
-                self.summary_table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-            except Exception:
-                pass
-
-        # Place the table directly below the date controls and align it left
-        table_wrapper = QWidget()
-        table_layout = QHBoxLayout()
-        table_layout.setContentsMargins(0, 0, 0, 0)
-        table_layout.setSpacing(0)
-        table_layout.addWidget(self.summary_table)
-        table_wrapper.setLayout(table_layout)
-
-        # Group date widget + table into a single compact top container so they stay close
-        top_container = QWidget()
-        top_vbox = QVBoxLayout()
-        try:
-            top_vbox.setContentsMargins(0, 0, 0, 0)
-            top_vbox.setSpacing(0)
-        except Exception:
-            pass
-        top_vbox.addWidget(date_widget)
-        top_vbox.addWidget(table_wrapper)
-        top_container.setLayout(top_vbox)
-
-        # Add the compact container to the main layout (left-aligned, top-aligned)
-        layout.addWidget(top_container, alignment=Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-
-        # Detail table: list of student accounts (Username, Role, Status, Created At)
-        self.detail_table = QTableWidget(0, 4)
-        self.detail_table.setHorizontalHeaderLabels(["Username", "Role", "Status", "Created At"])
-        self.detail_table.verticalHeader().setVisible(False)
-        self.detail_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        try:
-            dh = self.detail_table.horizontalHeader()
-            dh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-            dh.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
-            dh.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
-            dh.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
+            self.setStyleSheet('''
+                #sidebar { background-color: #f5f5f5; }
+                #navButton {
+                    background-color: #c4c4c4;
+                    border: none;
+                    border-radius: 14px;
+                    padding: 14px 18px;
+                    font-size: 15px;
+                    font-weight: 500;
+                    color: #000000;
+                    text-align: left;
+                    min-height: 56px;
+                    margin-bottom: 16px;
+                }
+                #navButton:hover { background-color: #bdbdbd; }
+                #logoutButton {
+                    background-color: #b71c1c;
+                    color: white;
+                    border: none;
+                    border-radius: 14px;
+                    padding: 14px 18px;
+                    text-align: left;
+                    font-size: 15px;
+                    min-height: 56px;
+                    margin-top: 20px;
+                    margin-bottom: 0px;
+                }
+                #logoutButton:hover { background-color: #8e0000; }
+            ''')
         except Exception:
             pass
 
         try:
-            self.detail_table.setStyleSheet("QTableWidget { font-size: 13px; }")
-        except Exception:
-            pass
-
-        # Allow the detail table to expand and take remaining space when embedded
-        self.detail_table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        layout.addWidget(self.detail_table)
-
-        self.setLayout(layout)
-
-        # Start maximized if shown as a standalone window
-        try:
-            self.showMaximized()
+            if self.parent() is None:
+                try:
+                    QTimer.singleShot(0, lambda: (self.showMaximized() if hasattr(self, 'showMaximized') else None))
+                except Exception:
+                    try:
+                        self.showMaximized()
+                    except Exception:
+                        pass
         except Exception:
             pass
 
@@ -169,38 +179,4 @@ class AdminReportView(QWidget):
 
     # detail rows removed from UI; keep a no-op method for backward compatibility if called
     def update_detail_rows(self, users):
-        try:
-            self.detail_table.setRowCount(0)
-            if not users:
-                return
-            for u in users:
-                row = self.detail_table.rowCount()
-                self.detail_table.insertRow(row)
-                username = str(u.get("username") or "")
-                role = str(u.get("role") or "")
-                status = str(u.get("status") or "")
-                created = u.get("created_at")
-                created_str = ""
-                try:
-                    if created is None:
-                        created_str = ""
-                    elif isinstance(created, str):
-                        # try parse iso and take date
-                        try:
-                            from datetime import datetime
-
-                            created_str = datetime.fromisoformat(created).date().isoformat()
-                        except Exception:
-                            created_str = str(created)[:10]
-                    else:
-                        created_str = created.date().isoformat()
-                except Exception:
-                    created_str = str(created)[:10]
-
-                self.detail_table.setItem(row, 0, QTableWidgetItem(username))
-                self.detail_table.setItem(row, 1, QTableWidgetItem(role))
-                self.detail_table.setItem(row, 2, QTableWidgetItem(status))
-                self.detail_table.setItem(row, 3, QTableWidgetItem(created_str))
-        except Exception:
-            # keep UI responsive on failure
-            return
+        return

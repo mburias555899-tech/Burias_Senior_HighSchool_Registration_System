@@ -240,7 +240,18 @@ class RegistrarRegistrationController:
             try:
                 # If your view uses registration_btn name, keep it working:
                 if hasattr(self.view, "registration_btn"):
-                    self.view.registration_btn.clicked.connect(lambda *a: None)
+                    try:
+                        self.view.registration_btn.clicked.connect(lambda *a: self._menu_student_registration())
+                    except Exception:
+                        try:
+                            self.view.registration_btn.clicked.connect(lambda *a: None)
+                        except Exception:
+                            pass
+                if hasattr(self.view, "student_mgmt_btn"):
+                    try:
+                        self.view.student_mgmt_btn.clicked.connect(lambda *a: self._menu_student_registration())
+                    except Exception:
+                        pass
             except Exception:
                 pass
 
@@ -292,12 +303,28 @@ class RegistrarRegistrationController:
                     continue
         return None
 
+    def _menu_student_registration(self):
+        """Handler for the Student Registration sidebar button.
+
+        Embeds or shows the registration list within the current host/dashboard.
+        """
+        self._ensure_user_id()
+        host = getattr(self, 'host', None) or getattr(self, 'view', None)
+        if self.main_controller and hasattr(self.main_controller, 'show_registration'):
+            try:
+                try:
+                    self.main_controller.show_registration(self.user_id, parent=host)
+                except TypeError:
+                    self.main_controller.show_registration(self.user_id)
+            except Exception:
+                pass
+
     # Menu helpers
     def _menu_dashboard(self):
         self._ensure_user_id()
         if self.main_controller and hasattr(self.main_controller, 'show_registrar_dashboard'):
             try:
-                self.main_controller.show_registrar_dashboard(self.user_id)
+                self.main_controller.show_registrar_dashboard(self.user_id, parent=self.view)
             except Exception:
                 pass
 
@@ -305,7 +332,7 @@ class RegistrarRegistrationController:
         self._ensure_user_id()
         if self.main_controller and hasattr(self.main_controller, 'show_reports'):
             try:
-                self.main_controller.show_reports(self.user_id)
+                self.main_controller.show_reports(self.user_id, parent=self.view)
             except Exception:
                 pass
 

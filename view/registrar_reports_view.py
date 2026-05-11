@@ -304,7 +304,29 @@ class RegistrarReportsView(QWidget):
                             w.setParent(None)
                         except Exception:
                             pass
-            if widget is not None:
-                self.content_layout.addWidget(widget)
+
+            if widget is None:
+                return
+
+            def _unwrap(w):
+                if w is None:
+                    return None
+                for attr in ('content_frame', 'content', 'body_container', 'content_widget', 'content_layout'):
+                    try:
+                        child = getattr(w, attr, None)
+                        if child is not None:
+                            return child
+                    except Exception:
+                        pass
+                return w
+
+            widget_to_add = _unwrap(widget)
+            try:
+                self.content_layout.addWidget(widget_to_add)
+            except Exception:
+                try:
+                    self.content_frame.layout().addWidget(widget_to_add)
+                except Exception:
+                    pass
         except Exception:
             pass

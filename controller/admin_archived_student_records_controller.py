@@ -135,6 +135,10 @@ class AdminArchivedStudentRecordsController:
             except Exception:
                 pass
 
+            # Ensure archived_reason and archived_at are included in each student record
+            if 'archived_reason' not in s or 'archived_at' not in s:
+                print(f"DEBUG: Missing fields in student record: {s}")
+
             # Archived condition:
             if (
                 user_status != 'ACTIVE'
@@ -143,6 +147,9 @@ class AdminArchivedStudentRecordsController:
                 archived.append(s)
 
         self._archived_students = archived
+
+        # Debugging: Log archived students data
+        print("DEBUG: Archived students data:", archived)
 
         try:
             self.view.load_students(archived)
@@ -226,6 +233,60 @@ class AdminArchivedStudentRecordsController:
                 return
 
             QMessageBox.warning(parent, "Error", "Failed to restore student.")
+
+        except Exception:
+            pass
+
+    def delete_student(self, student):
+        """Permanently delete a student and associated user record after confirmation."""
+        try:
+            from PyQt6.QtWidgets import QMessageBox
+
+            parent = self.view
+            sid = student.get('student_id') or student.get('student_code') or student.get('id')
+            uid = student.get('user_id')
+            uname = student.get('email') or student.get('username') or ''
+
+            ok = QMessageBox.question(
+                parent,
+                "Confirm Delete",
+                f"Permanently delete student {sid} ({uname})? This cannot be undone.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+            )
+
+            if ok != QMessageBox.StandardButton.Yes:
+                return
+
+            deleted = False
+
+            # attempt to remove student row
+            try:
+                if sid:
+                    self.student_model.delete_student(sid)
+                    deleted = True
+            except Exception:
+                deleted = False
+
+            # attempt to remove user row if provided
+            try:
+                if uid:
+                    self.user_model.delete_user(uid)
+            except Exception:
+                # continue even if user deletion fails
+                pass
+
+            if deleted:
+                try:
+                    QMessageBox.information(parent, "Deleted", "Student record deleted.")
+                except Exception:
+                    pass
+                self.refresh()
+                return
+
+            try:
+                QMessageBox.warning(parent, "Error", "Failed to delete student record.")
+            except Exception:
+                pass
 
         except Exception:
             pass
