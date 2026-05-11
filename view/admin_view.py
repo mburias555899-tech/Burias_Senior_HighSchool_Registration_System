@@ -2,7 +2,6 @@
 Admin View - Clean Implementation (UPDATED, FUNCTIONAL CARDS)
 ✅ Does NOT remove/ruin your sidebar/menu
 ✅ Active/Inactive cards are CLICKABLE and will show the student names in a popup table
-✅ Only ADDS what is needed:
    - a small dialog popup (QDialog + QTableWidget)
    - safe card click handlers
    - stores active/inactive student lists from load_students()
@@ -14,6 +13,7 @@ from PyQt6.QtWidgets import (
     QDialog, QTableWidget, QTableWidgetItem
 )
 from PyQt6.QtCore import Qt, QTimer
+
 from PyQt6.QtGui import QPixmap
 
 import os
@@ -25,6 +25,11 @@ class AdminView(QMainWindow):
     CARD_BAR_GAP = 16
     TOP_GAP_AFTER_WELCOME = 22
     CARD_ROW_SPACING = 18
+    CARDS_ROW_WIDTH = 720
+    GRAPH_CARD_WIDTH = 760
+    GRAPH_CARD_HEIGHT = 420
+    CARD_WIDTH = (CARDS_ROW_WIDTH - CARD_ROW_SPACING) // 2
+    CARD_HEIGHT = 140
 
     def __init__(self):
         super().__init__()
@@ -41,13 +46,15 @@ class AdminView(QMainWindow):
         self.total_label = None
         self.counts_widget = None
 
+        self.welcome_label = None
+
         # cards refs
         self.card_active = None
         self.card_inactive = None
         self.active_label = None
         self.inactive_label = None
 
-        # ✅ needed for functional cards
+        # needed for functional cards
         self._active_students = []
         self._inactive_students = []
         self._students_popup = None  # reuse popup
@@ -186,34 +193,40 @@ class AdminView(QMainWindow):
         title_label.setObjectName("dashboardTitle")
         content_layout.addWidget(title_label)
 
-        welcome_label = QLabel("Welcome, Admin")
-        welcome_label.setObjectName("welcomeText")
-        content_layout.addWidget(welcome_label)
+        self.welcome_label = QLabel("Welcome, Admin")
+        self.welcome_label.setObjectName("welcomeText")
+        content_layout.addWidget(self.welcome_label)
 
         content_layout.addSpacing(self.TOP_GAP_AFTER_WELCOME)
 
-        # ✅ cards row
+        # cards row
         cards_row = QHBoxLayout()
+        cards_row.setContentsMargins(0, 0, 0, 0)
         cards_row.setSpacing(self.CARD_ROW_SPACING)
-        cards_row.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        cards_row.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self.card_active, self.active_label = self._make_stat_card("Active Students", "0")
         self.card_inactive, self.inactive_label = self._make_stat_card("Inactive Students", "0")
 
-        # ✅ make cards functional (popup list)
+        # make cards functional (popup list)
         self.card_active.mousePressEvent = lambda ev: self._on_status_card_clicked("ACTIVE")
         self.card_inactive.mousePressEvent = lambda ev: self._on_status_card_clicked("INACTIVE")
 
         cards_row.addWidget(self.card_active)
         cards_row.addWidget(self.card_inactive)
-        content_layout.addLayout(cards_row)
+
+        cards_wrap = QWidget()
+        cards_wrap.setFixedWidth(self.CARDS_ROW_WIDTH)
+        cards_wrap.setLayout(cards_row)
+        content_layout.addWidget(cards_wrap, alignment=Qt.AlignmentFlag.AlignHCenter)
 
         content_layout.addSpacing(self.CARD_BAR_GAP)
 
-        # ✅ Bar card
+        # Bar card
         bar_card = QFrame()
         bar_card.setObjectName("barCard")
-        bar_card.setFixedSize(720, 420)
+        bar_card.setFixedSize(self.GRAPH_CARD_WIDTH, self.GRAPH_CARD_HEIGHT)
+
         try:
             bar_card.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         except Exception:
@@ -223,7 +236,6 @@ class AdminView(QMainWindow):
         bar_layout.setContentsMargins(24, 18, 24, 16)
         bar_layout.setSpacing(10)
         bar_layout.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
-
         self.bar_fig = None
         self.bar_canvas = None
         self.bar_ax = None
@@ -231,9 +243,10 @@ class AdminView(QMainWindow):
         self._bar_container = QWidget()
         self._bar_container.setObjectName("barContainer")
         try:
-            self._bar_container.setFixedSize(640, 260)
+            self._bar_container.setFixedSize(520, 260)
         except Exception:
             pass
+
         self._bar_container_layout = QVBoxLayout()
         self._bar_container_layout.setContentsMargins(0, 0, 0, 0)
         self._bar_container_layout.setSpacing(0)
@@ -245,23 +258,43 @@ class AdminView(QMainWindow):
         self.total_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self.counts_widget = QWidget()
-        self.counts_widget.setObjectName("countsWidget")
+        self.counts_widget.setObjectName("countsPanel")
+        try:
+            self.counts_widget.setFixedSize(170, 260)
+        except Exception:
+            pass
+
         counts_layout = QVBoxLayout()
-        counts_layout.setContentsMargins(0, 0, 0, 0)
-        counts_layout.setSpacing(2)
-        counts_layout.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
+        counts_layout.setContentsMargins(10, 10, 10, 10)
+        counts_layout.setSpacing(6)
+        counts_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
+
+        self.counts_title = QLabel("Strand Counts")
+        self.counts_title.setObjectName("countsTitle")
+        self.counts_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        counts_layout.addWidget(self.counts_title)
+
         self.counts_widget.setLayout(counts_layout)
 
-        bar_layout.addWidget(self._bar_container, alignment=Qt.AlignmentFlag.AlignHCenter)
+        chart_row = QHBoxLayout()
+        chart_row.setContentsMargins(0, 0, 0, 0)
+        chart_row.setSpacing(14)
+        chart_row.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        chart_row.addWidget(self.counts_widget, alignment=Qt.AlignmentFlag.AlignTop)
+
+        chart_row.addWidget(self._bar_container, alignment=Qt.AlignmentFlag.AlignTop)
+
+        bar_layout.addLayout(chart_row)
         bar_layout.addWidget(self.total_label, alignment=Qt.AlignmentFlag.AlignHCenter)
-        bar_layout.addWidget(self.counts_widget, alignment=Qt.AlignmentFlag.AlignHCenter)
 
         bar_card.setLayout(bar_layout)
 
-        bar_row = QHBoxLayout()
-        bar_row.setAlignment(Qt.AlignmentFlag.AlignHCenter)
-        bar_row.addWidget(bar_card)
-        content_layout.addLayout(bar_row)
+        dashboard_row = QHBoxLayout()
+        dashboard_row.setContentsMargins(0, 0, 0, 0)
+        dashboard_row.setSpacing(16)
+        dashboard_row.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        dashboard_row.addWidget(bar_card, alignment=Qt.AlignmentFlag.AlignTop)
+        content_layout.addLayout(dashboard_row)
 
         content_layout.addStretch(1)
         inner.setLayout(content_layout)
@@ -273,10 +306,21 @@ class AdminView(QMainWindow):
         scroll.setWidget(inner)
         return scroll
 
+    def set_welcome_name(self, name: str | None):
+        try:
+            if self.welcome_label is None:
+                return
+            nm = (name or '').strip()
+            if not nm:
+                nm = 'Admin'
+            self.welcome_label.setText(f"Welcome, {nm}")
+        except Exception:
+            pass
+
     def _make_stat_card(self, title: str, value: str):
         card = QFrame()
         card.setObjectName("statCard")
-        card.setFixedSize(300, 140)
+        card.setFixedSize(self.CARD_WIDTH, self.CARD_HEIGHT)
 
         lay = QVBoxLayout()
         lay.setContentsMargins(20, 18, 20, 18)
@@ -409,7 +453,6 @@ class AdminView(QMainWindow):
             }
             #logoutButton:hover { background-color: #8e0000; }
 
-            /* Archive / Restore buttons (red like logout) - only color changed */
             #archiveButton, #restoreButton {
                 background-color: #b71c1c;
                 color: white;
@@ -419,13 +462,53 @@ class AdminView(QMainWindow):
             #dashboardTitle { font-size: 36px; font-weight: bold; color: #000000; }
             #welcomeText { font-size: 16px; color: #666666; }
 
-            /* cards */
             #statCard { background-color: #d9d9d9; border-radius: 18px; }
             #statTitle { font-size: 14px; font-weight: 700; color: #000000; }
             #statValue { font-size: 40px; font-weight: 800; color: #000000; }
 
-            /* bar card */
             #barCard { background-color: #d9d9d9; border-radius: 24px; }
+
+            #countsPanel {
+                background-color: #eef4fb;
+                border: 1px solid #d7e3f3;
+                border-radius: 12px;
+            }
+
+            #countsTitle {
+                color: #0d3b66;
+                font-weight: 800;
+                font-size: 12px;
+                margin-bottom: 2px;
+            }
+
+            #calendarPanel {
+                background-color: #eef4fb;
+                border: 1px solid #d7e3f3;
+                border-radius: 12px;
+            }
+
+            #calendarTitle {
+                color: #0d3b66;
+                font-weight: 800;
+                font-size: 12px;
+                margin-bottom: 2px;
+            }
+
+            QCalendarWidget#calendarWidget QWidget {
+                alternate-background-color: #f7fbff;
+            }
+
+            QCalendarWidget#calendarWidget QToolButton {
+                color: #0d3b66;
+                font-weight: 700;
+            }
+
+            QCalendarWidget#calendarWidget QAbstractItemView:enabled {
+                color: #1f3a56;
+                selection-background-color: #0d3b66;
+                selection-color: #ffffff;
+                background-color: #ffffff;
+            }
 
             #totalLabel { color: #b71c1c; font-weight: 800; font-size: 12px; }
         """)
@@ -460,7 +543,6 @@ class AdminView(QMainWindow):
         except Exception:
             pass
 
-        # fallback: instantiate controller directly and embed its view
         try:
             from controller.admin_student_records_controller import AdminStudentRecordsController
             ctrl = AdminStudentRecordsController(None)
@@ -473,7 +555,6 @@ class AdminView(QMainWindow):
                 except Exception:
                     pass
         except Exception:
-            # last resort: show error
             try:
                 QMessageBox.warning(self, 'Error', 'Unable to open Student Records')
             except Exception:
@@ -504,11 +585,6 @@ class AdminView(QMainWindow):
         return
 
     def load_students(self, students_data):
-        """
-        ✅ Keeps your logic but stores lists for card clicks:
-        - self._active_students
-        - self._inactive_students
-        """
         try:
             students = students_data or []
 
@@ -528,7 +604,6 @@ class AdminView(QMainWindow):
             self._active_students = active
             self._inactive_students = inactive
 
-            # update card labels
             try:
                 if self.active_label is not None:
                     self.active_label.setText(str(len(active)))
@@ -537,7 +612,6 @@ class AdminView(QMainWindow):
             except Exception:
                 pass
 
-            # update chart counts from controller (unchanged behavior)
             try:
                 if self.controller and hasattr(self.controller, "get_strand_counts"):
                     counts = self.controller.get_strand_counts() or {}
@@ -550,12 +624,11 @@ class AdminView(QMainWindow):
             print("load_students error:", e)
 
     # =========================================================
-    # CHART PIPELINE (kept)
+    # CHART PIPELINE
     # =========================================================
     def update_pie_chart(self, counts: dict, reg_counts: dict = None):
         try:
             counts = counts or {}
-
             total_students_count = 0
             try:
                 total_students_count = sum(int(v) for v in counts.values())
@@ -568,12 +641,11 @@ class AdminView(QMainWindow):
             except Exception:
                 pass
 
-            # orange list
             try:
                 if self.counts_widget is not None:
                     layout = self.counts_widget.layout()
-                    while layout.count():
-                        item = layout.takeAt(0)
+                    while layout.count() > 1:
+                        item = layout.takeAt(1)
                         w = item.widget()
                         if w:
                             try:
@@ -581,12 +653,15 @@ class AdminView(QMainWindow):
                             except Exception:
                                 pass
 
-                    strand_order = ["STEM", "ABM", "HUMSS", "GAS", "IA", "AFA", "HE", "ICT"]
+                    strand_order = ["STEM", "ABM", "HUMSS", "IA", "AFA", "HE", "ICT"]
                     for s in strand_order:
                         if s in counts and int(counts.get(s, 0)) > 0:
-                            lbl = QLabel(f"{s}: {counts.get(s, 0)}")
-                            lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-                            lbl.setStyleSheet("color: #f57c00; font-weight: 700; font-size: 11px;")
+                            lbl = QLabel(f"• {s}: {counts.get(s, 0)}")
+                            lbl.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+                            lbl.setStyleSheet(
+                                "color: #0d3b66; font-weight: 700; font-size: 11px; "
+                                "background: #ffffff; border-radius: 8px; padding: 4px 8px;"
+                            )
                             layout.addWidget(lbl)
             except Exception as e:
                 print("counts_widget error:", e)
@@ -608,10 +683,10 @@ class AdminView(QMainWindow):
                     print("matplotlib import failed:", e)
                     return
 
-                self.bar_fig = Figure(figsize=(6.4, 2.6), dpi=100)
+                self.bar_fig = Figure(figsize=(5.2, 2.6), dpi=100)
                 self.bar_canvas = FigureCanvas(self.bar_fig)
                 try:
-                    self.bar_canvas.setFixedSize(640, 260)
+                    self.bar_canvas.setFixedSize(520, 260)
                 except Exception:
                     pass
                 self.bar_ax = self.bar_fig.add_subplot(111)
@@ -626,7 +701,7 @@ class AdminView(QMainWindow):
                             pass
                 self._bar_container_layout.addWidget(self.bar_canvas)
 
-            strand_order = ["STEM", "ABM", "HUMSS", "GAS", "IA", "AFA", "HE", "ICT"]
+            strand_order = ["STEM", "ABM", "HUMSS", "IA", "AFA", "HE", "ICT"]
 
             normalized = {}
             for k, v in (counts or {}).items():
@@ -650,19 +725,18 @@ class AdminView(QMainWindow):
             fig = self.bar_fig
             ax.clear()
 
-            # gray bg same as cards
-            fig.patch.set_facecolor("#d9d9d9")
-            ax.set_facecolor("#d9d9d9")
+            fig.patch.set_facecolor("#ffffff")
+            ax.set_facecolor("#ffffff")
 
             for side in ["top", "right", "left", "bottom"]:
                 ax.spines[side].set_visible(False)
 
-            ax.yaxis.grid(True, color="#c9c9c9", linewidth=1)
+            ax.yaxis.grid(True, color="#edf2f7", linewidth=1, linestyle="--", dashes=(2, 2))
             ax.xaxis.grid(False)
-            ax.tick_params(axis="y", colors="#333333", labelsize=9, length=0)
-            ax.tick_params(axis="x", colors="#333333", labelsize=10, length=0)
+            ax.tick_params(axis="y", colors="#8a8a8a", labelsize=9, length=0)
+            ax.tick_params(axis="x", colors="#3b3b3b", labelsize=10, length=0)
 
-            ax.set_title("Students per Strand", fontsize=14, fontweight="800", color="#111", pad=10)
+            ax.set_title("Students per Strand", fontsize=14, fontweight="800", color="#222", pad=10)
 
             max_val = max(values) if values else 0
             y_max = max(5, int(max_val * 1.3) if max_val > 0 else 5)
@@ -672,9 +746,12 @@ class AdminView(QMainWindow):
 
             from matplotlib.patches import FancyBboxPatch
 
-            bar_width = 0.65
-            bar_color = "#0d3b66"
+            bar_width = 0.42
+            system_primary = "#0d3b66"
+            system_secondary = "#1f5a90"
+            bar_colors = [system_primary, system_secondary]
             xs = list(range(len(strand_order)))
+            bar_rounding = bar_width * 0.5
 
             for i, val in enumerate(values):
                 left = xs[i] - bar_width / 2
@@ -682,9 +759,11 @@ class AdminView(QMainWindow):
                     (left, 0),
                     bar_width,
                     val,
-                    boxstyle="round,pad=0.02,rounding_size=0.25",
+                    boxstyle=f"round,pad=0.0,rounding_size={bar_rounding}",
                     linewidth=0,
-                    facecolor=bar_color,
+                    facecolor=bar_colors[i % len(bar_colors)],
+                    alpha=0.95,
+                    antialiased=True,
                 )
                 ax.add_patch(bar)
 
@@ -697,7 +776,7 @@ class AdminView(QMainWindow):
                         va="bottom",
                         fontsize=10,
                         fontweight="800",
-                        color="#111",
+                        color="#2a2a2a",
                     )
 
             ax.set_xticks(xs)
@@ -705,6 +784,5 @@ class AdminView(QMainWindow):
 
             fig.subplots_adjust(left=0.06, right=0.99, top=0.86, bottom=0.20)
             self.bar_canvas.draw()
-
         except Exception as e:
             print("update_bar_chart error:", e)

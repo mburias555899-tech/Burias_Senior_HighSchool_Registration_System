@@ -34,6 +34,8 @@ class AdminStaffView(QWidget):
         top_row.setSpacing(8)
         self.add_btn = QPushButton('Add Staff')
         top_row.addWidget(self.add_btn)
+        self.add_admin_btn = QPushButton('Add Admin')
+        top_row.addWidget(self.add_admin_btn)
         top_row.addStretch()
         layout.addLayout(top_row)
 
@@ -87,12 +89,15 @@ class AdminStaffView(QWidget):
             r = self.table.rowCount()
             self.table.insertRow(r)
             # Prefer explicit staff_code if available; otherwise compute REG-### by order
-            staff_code = s.get('staff_code') or f"REG-{(idx + 1):03d}"
+            role = s.get('role') or ''
+            code_prefix = 'ADM' if str(role).strip().upper() == 'ADMIN' else 'REG'
+            staff_code = s.get('staff_code') or f"{code_prefix}-{(idx + 1):03d}"
             # show display_name when available, otherwise fall back to username
             # Prefer a human-friendly display name. If display_name is empty,
             # derive a nicer name from the username (before @) and title-case it.
             raw_display = s.get('display_name') or ''
             username = s.get('username') or ''
+
             if raw_display and str(raw_display).strip():
                 name = str(raw_display).strip()
             else:

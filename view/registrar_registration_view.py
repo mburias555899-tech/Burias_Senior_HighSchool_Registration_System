@@ -73,6 +73,11 @@ class RegistrarRegistrationView(QWidget):
         c_layout = QVBoxLayout()
         c_layout.setContentsMargins(8, 8, 8, 8)
 
+        title = QLabel('Student Registration')
+        title.setObjectName('pageTitle')
+        title.setAlignment(Qt.AlignmentFlag.AlignLeft)
+        c_layout.addWidget(title)
+
         # Add button
         self.add_btn = QPushButton("Add Student")
         self.add_btn.setFixedSize(90, 22)
@@ -212,7 +217,8 @@ class RegistrarRegistrationView(QWidget):
             self.table.setItem(row, 3, QTableWidgetItem(str(birth)))
             self.table.setItem(row, 4, QTableWidgetItem(str(gender)))
 
-            self.table.setItem(row, 5, QTableWidgetItem(str(r.get('email', ''))))
+            email_val = r.get('email') or r.get('student_email') or ''
+            self.table.setItem(row, 5, QTableWidgetItem(str(email_val)))
             # guardian fields
             guardians_name = r.get('guardian_name') or r.get('guardian') or ''
             guardians_phone = r.get('guardian_phone') or r.get('guardian_phone_number') or ''

@@ -250,7 +250,7 @@ class RegistrarRegAddPopupView(QDialog):
                 self.lrn, self.first_name, self.middle_name, self.last_name, self.email, self.age,
                 self.address_purok, self.address_barangay, self.address_city, self.address_province,
                 self.address_postal, self.phone, self.guardian_first, self.guardian_last, self.guardian_phone,
-                self.gender, self.civil_status, self.birth_date
+                self.gender, self.birth_date
             ]
             for w in fields:
                 try:
@@ -357,20 +357,6 @@ class RegistrarRegAddPopupView(QDialog):
         r += 1
         left_grid.addWidget(self._mk_label('Sex'), r, 0)
         left_grid.addWidget(self.gender, r, 1)
-        r += 1
-
-        self.civil_status = QComboBox()
-        self.civil_status.addItems(['Select Civil Status', 'Single', 'Married', 'Widowed', 'Separated'])
-        try:
-            model = self.civil_status.model()
-            item = model.item(0)
-            if item is not None:
-                item.setEnabled(False)
-        except Exception:
-            pass
-
-        left_grid.addWidget(self._mk_label('Civil Status'), r, 0)
-        left_grid.addWidget(self.civil_status, r, 1)
         r += 1
 
         left_grid.addWidget(self._mk_label('Email'), r, 0)

@@ -11,11 +11,18 @@ import logging
 # Enable faulthandler to get tracebacks on crashes
 faulthandler.enable(all_threads=True)
 
-# Ask Qt to print plugin debug info (helps diagnose native crashes)
-os.environ.setdefault("QT_DEBUG_PLUGINS", "1")
+# Keep Qt plugin debug logs disabled by default (set to 1 only when diagnosing plugin issues)
+os.environ.setdefault("QT_DEBUG_PLUGINS", "0")
 
 # Configure logging
-logging.basicConfig(level=logging.DEBUG, format='%(asctime)s - %(levelname)s - %(message)s')
+_log_level_name = os.getenv("BURIAS_LOG_LEVEL", "INFO").upper()
+_log_level = getattr(logging, _log_level_name, logging.INFO)
+logging.basicConfig(level=_log_level, format='%(asctime)s - %(levelname)s - %(message)s')
+
+# Silence noisy third-party debug logs unless explicitly requested
+logging.getLogger("matplotlib").setLevel(logging.WARNING)
+logging.getLogger("mysql").setLevel(logging.WARNING)
+logging.getLogger("mysql.connector").setLevel(logging.WARNING)
 
 # Ensure project root is on sys.path so local packages import reliably
 proj_root = os.path.dirname(os.path.abspath(__file__))

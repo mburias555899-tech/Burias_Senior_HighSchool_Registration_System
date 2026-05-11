@@ -4,7 +4,7 @@ Model Layer - Handles SQL operations for transactions (audit trail)
 """
 
 from mysql.connector import Error
-from model.database import DatabaseConnection
+from database.database import DatabaseConnection
 
 
 class TransactionModel:
@@ -201,8 +201,8 @@ class TransactionModel:
                        s.first_name, s.last_name
                 FROM transactions t
                 LEFT JOIN users u ON t.performed_by = u.user_id
-                JOIN registrations r ON t.registration_id = r.registration_id
-                JOIN students s ON r.student_id = s.student_id
+                LEFT JOIN registrations r ON t.registration_id = r.registration_id
+                LEFT JOIN students s ON r.student_id = s.student_id
             """
 
             params = []

@@ -1,8 +1,3 @@
-"""
-Compatibility stub: Student Controller
-Minimal placeholder so `from controller.student_controller import StudentController`
-succeeds. Replace with real logic as needed.
-"""
 
 class StudentController:
     def __init__(self, main_controller=None, user_id=None):

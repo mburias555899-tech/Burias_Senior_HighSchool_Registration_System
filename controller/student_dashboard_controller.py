@@ -1,9 +1,3 @@
-"""
-Compatibility stub: Student Dashboard Controller
-Provides a minimal implementation so imports succeed when the full student
-controllers/views are not present. This keeps the app from crashing and
-prints simple log messages; you can replace with the full implementation later.
-"""
 
 class StudentDashboardController:
     def __init__(self, main_controller=None, user_id=None):

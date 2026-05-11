@@ -1,7 +1,7 @@
 """Receipt Preview Dialog
-Shows HTML receipt and allows printing via system printer.
+Shows HTML receipt and allows printing or saving as PDF.
 """
-from PyQt6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QPushButton, QTextBrowser
+from PyQt6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QPushButton, QTextBrowser, QFileDialog
 from PyQt6.QtPrintSupport import QPrinter, QPrintDialog
 
 
@@ -20,11 +20,14 @@ class ReceiptPreviewDialog(QDialog):
 
         btn_row = QHBoxLayout()
         self.print_btn = QPushButton('Print')
+        self.save_pdf_btn = QPushButton('Save PDF')
         self.close_btn = QPushButton('Close')
         self.print_btn.clicked.connect(self.print_receipt)
+        self.save_pdf_btn.clicked.connect(self.save_pdf)
         self.close_btn.clicked.connect(self.accept)
         btn_row.addStretch()
         btn_row.addWidget(self.print_btn)
+        btn_row.addWidget(self.save_pdf_btn)
         btn_row.addWidget(self.close_btn)
 
         layout.addLayout(btn_row)
@@ -46,5 +49,27 @@ class ReceiptPreviewDialog(QDialog):
                         self.browser.print(printer)
                     except Exception:
                         pass
+        except Exception:
+            pass
+
+    def save_pdf(self):
+        try:
+            file_path, _ = QFileDialog.getSaveFileName(
+                self,
+                'Save Receipt as PDF',
+                'registration-receipt.pdf',
+                'PDF Files (*.pdf)'
+            )
+            if not file_path:
+                return
+            if not file_path.lower().endswith('.pdf'):
+                file_path += '.pdf'
+
+            printer = QPrinter()
+            printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
+            printer.setOutputFileName(file_path)
+
+            doc = self.browser.document()
+            doc.print(printer)
         except Exception:
             pass

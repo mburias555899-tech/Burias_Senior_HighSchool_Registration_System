@@ -1,11 +1,12 @@
 """
 Database Connection Module
-Model Layer - Handles database connection only
+Dedicated database package location.
 """
+
+import logging
 
 import mysql.connector
 from mysql.connector import Error
-import logging
 
 
 class DatabaseConnection:
@@ -18,21 +19,20 @@ class DatabaseConnection:
             'database': 'shs_registration_system',
             'user': 'root',
             'password': '',
-            'port': 3306
+            'port': 3306,
         }
 
     def connect(self):
         """Establish database connection"""
         try:
-            # Force pure Python implementation to avoid crashing C extension on some platforms
-            # (some mysql-connector builds include a native C extension that can cause
-            # access violations in certain environments). Using `use_pure=True` ensures
-            # the pure-Python implementation is used.
             self.connection = mysql.connector.connect(use_pure=True, **self.config)
             if self.connection.is_connected():
+                logging.info("Successfully connected to MySQL database")
                 return True
         except Error as e:
-            logging.exception(f"Error connecting to MySQL: {e}")
+            logging.warning(f"Warning: Could not connect to MySQL database: {e}")
+            logging.warning("Application will continue without database functionality")
+            # Don't return False immediately - allow app to continue
             return False
 
     def disconnect(self):

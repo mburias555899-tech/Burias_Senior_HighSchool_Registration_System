@@ -5,7 +5,7 @@ Model Layer - Handles SQL operations for registrations
 
 from datetime import date
 from mysql.connector import Error
-from model.database import DatabaseConnection
+from database.database import DatabaseConnection
 
 
 class RegistrationModel:
@@ -13,6 +13,51 @@ class RegistrationModel:
 
     def __init__(self):
         self.db = DatabaseConnection()
+        self._ensure_table()
+
+    def _ensure_table(self):
+        cursor = None
+        try:
+            self.db.connect()
+            conn = self.db.get_connection()
+            cursor = conn.cursor()
+            create_sql = """
+            CREATE TABLE IF NOT EXISTS registrations (
+                registration_id INT AUTO_INCREMENT PRIMARY KEY,
+                student_id INT NOT NULL,
+                lrn VARCHAR(50) NULL,
+                first_name VARCHAR(100) NOT NULL,
+                middle_name VARCHAR(100) NULL,
+                last_name VARCHAR(100) NOT NULL,
+                gender VARCHAR(10) NULL,
+                birth_date DATE NULL,
+                phone VARCHAR(50) NULL,
+                address TEXT NULL,
+                email VARCHAR(255) NULL,
+                track VARCHAR(100) NULL,
+                strand VARCHAR(100) NULL,
+                year_level VARCHAR(20) NULL,
+                school_year VARCHAR(20) NULL,
+                status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+                registration_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                FOREIGN KEY (student_id) REFERENCES students(student_id) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+            """
+            cursor.execute(create_sql)
+            conn.commit()
+        except Exception as e:
+            print(f"Failed to ensure registrations table: {e}")
+        finally:
+            try:
+                if cursor:
+                    cursor.close()
+            except Exception:
+                pass
+            try:
+                self.db.disconnect()
+            except Exception:
+                pass
 
     # ==============================
     # ✅ ADD: helpers (safe schema checks)
@@ -236,12 +281,15 @@ class RegistrationModel:
 
             query = """
                 SELECT r.*,
+                       r.status AS registration_status,
                        s.*,
+                       su.username AS student_email,
                        u.username AS registrar_username,
                        IFNULL(u.display_name, '') AS registrar_display_name,
                        IFNULL(u.staff_code, '') AS registrar_staff_code
                 FROM registrations r
                 JOIN students s ON r.student_id = s.student_id
+                LEFT JOIN users su ON s.user_id = su.user_id
                 LEFT JOIN users u ON r.registrar_id = u.user_id
                 WHERE r.registration_id = %s
                 LIMIT 1
@@ -254,10 +302,13 @@ class RegistrationModel:
                 if getattr(e, 'errno', None) == 1054 or 'Unknown column' in str(e):
                     cursor.execute("""
                         SELECT r.*,
+                               r.status AS registration_status,
                                s.*,
+                               su.username AS student_email,
                                u.username AS registrar_username
                         FROM registrations r
                         JOIN students s ON r.student_id = s.student_id
+                        LEFT JOIN users su ON s.user_id = su.user_id
                         LEFT JOIN users u ON r.registrar_id = u.user_id
                         WHERE r.registration_id = %s
                         LIMIT 1
@@ -289,14 +340,27 @@ class RegistrationModel:
             cursor = self.db.get_connection().cursor(dictionary=True)
 
             query = """
-                SELECT r.*, u.username AS registrar_username
+                SELECT r.*, r.status AS registration_status, su.username AS student_email, u.username AS registrar_username
                 FROM registrations r
+                JOIN students s ON r.student_id = s.student_id
+                LEFT JOIN users su ON s.user_id = su.user_id
                 LEFT JOIN users u ON r.registrar_id = u.user_id
                 WHERE r.student_id = %s
                 ORDER BY r.created_at DESC
             """
             cursor.execute(query, (student_id,))
-            return cursor.fetchall()
+            rows = cursor.fetchall()
+            out = []
+            for row in rows or []:
+                try:
+                    if isinstance(row, dict):
+                        if not row.get('registration_status') and row.get('status'):
+                            row['registration_status'] = row.get('status')
+                    out.append(row)
+                except Exception:
+                    out.append(row)
+
+            return out
 
         except Error as e:
             print(f"Error getting registrations: {e}")
@@ -319,9 +383,10 @@ class RegistrationModel:
 
             if status:
                 query = """
-                    SELECT r.*, s.*, u.username AS registrar_username
+                    SELECT r.*, r.status AS registration_status, s.*, su.username AS student_email, u.username AS registrar_username
                     FROM registrations r
                     JOIN students s ON r.student_id = s.student_id
+                    LEFT JOIN users su ON s.user_id = su.user_id
                     LEFT JOIN users u ON r.registrar_id = u.user_id
                     WHERE UPPER(r.status) = UPPER(%s)
                     ORDER BY r.created_at DESC
@@ -329,15 +394,27 @@ class RegistrationModel:
                 cursor.execute(query, (status,))
             else:
                 query = """
-                    SELECT r.*, s.*, u.username AS registrar_username
+                    SELECT r.*, r.status AS registration_status, s.*, su.username AS student_email, u.username AS registrar_username
                     FROM registrations r
                     JOIN students s ON r.student_id = s.student_id
+                    LEFT JOIN users su ON s.user_id = su.user_id
                     LEFT JOIN users u ON r.registrar_id = u.user_id
                     ORDER BY r.created_at DESC
                 """
                 cursor.execute(query)
 
-            return cursor.fetchall()
+            rows = cursor.fetchall()
+            out = []
+            for row in rows or []:
+                try:
+                    if isinstance(row, dict):
+                        if not row.get('registration_status') and row.get('status'):
+                            row['registration_status'] = row.get('status')
+                    out.append(row)
+                except Exception:
+                    out.append(row)
+
+            return out
 
         except Error as e:
             print(f"Error getting registrations: {e}")

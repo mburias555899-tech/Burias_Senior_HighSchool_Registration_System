@@ -2,7 +2,7 @@
 Lists only pending registrations for registrar validation (read-only review).
 """
 from PyQt6.QtWidgets import (
-    QWidget, QHBoxLayout, QVBoxLayout, QPushButton, QLabel, QFrame,
+    QWidget, QHBoxLayout, QVBoxLayout, QPushButton, QLabel,
     QTableWidget, QTableWidgetItem, QSizePolicy, QHeaderView, QMessageBox
 )
 from PyQt6.QtCore import Qt
@@ -82,7 +82,7 @@ class RegistrarValidationView(QWidget):
             lrn = r.get('lrn') or r.get('student_lrn') or ''
             name = ' '.join([r.get('first_name') or '', r.get('middle_name') or '', r.get('last_name') or '']).strip()
             email = r.get('email') or r.get('student_email') or ''
-            status = r.get('status') or ''
+            status = r.get('registration_status') or r.get('status') or ''
 
             self.table.setItem(row, 0, QTableWidgetItem(str(reg_id)))
             self.table.setItem(row, 1, QTableWidgetItem(str(lrn)))
@@ -91,7 +91,6 @@ class RegistrarValidationView(QWidget):
             self.table.setItem(row, 4, QTableWidgetItem(status))
 
             # actions: View (read-only), Approve, Reject
-            from PyQt6.QtWidgets import QWidget, QHBoxLayout, QPushButton
             aw = QWidget()
             layout = QHBoxLayout()
             layout.setContentsMargins(0,0,0,0)
@@ -99,8 +98,15 @@ class RegistrarValidationView(QWidget):
             view_btn = QPushButton('View')
             approve_btn = QPushButton('Approve')
             reject_btn = QPushButton('Reject')
+            reject_btn.setStyleSheet("background:#b71c1c; color:white; border:none; border-radius:6px;")
             for b in (view_btn, approve_btn, reject_btn):
                 b.setFixedWidth(80)
+                b.setFixedHeight(28)
+
+            reg_status = str(r.get('registration_status') or r.get('status') or '').strip()
+            if reg_status.lower() != 'pending':
+                approve_btn.setEnabled(False)
+                reject_btn.setEnabled(False)
             try:
                 if self.controller:
                     # View details (read-only)
@@ -121,11 +127,41 @@ class RegistrarValidationView(QWidget):
                     # Reject with notes prompt
                     def _reject(rid=reg_id):
                         from PyQt6.QtWidgets import QInputDialog, QMessageBox
-                        notes, ok = QInputDialog.getText(self, 'Reject Registration', 'Enter rejection notes (optional):')
+                        reasons = [
+                            'Incomplete requirements',
+                            'Invalid information',
+                            'Duplicate registration',
+                            'Not eligible',
+                            'Other',
+                        ]
+                        reason, ok = QInputDialog.getItem(
+                            self,
+                            'Reject Registration',
+                            'Select rejection reason:',
+                            reasons,
+                            0,
+                            False,
+                        )
                         if not ok:
                             return
+                        reason = (reason or '').strip()
+                        if not reason:
+                            return
+
+                        notes = reason
+                        if reason == 'Other':
+                            notes, ok = QInputDialog.getText(self, 'Reject Registration', 'Enter rejection notes:')
+                            if not ok:
+                                return
+                            notes = (notes or '').strip()
+
                         # confirm
-                        resp = QMessageBox.question(self, 'Confirm Reject', 'Reject this registration?', QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+                        resp = QMessageBox.question(
+                            self,
+                            'Confirm Reject',
+                            f'Reject this registration?\nReason: {notes or reason}',
+                            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                        )
                         if resp == QMessageBox.StandardButton.Yes:
                             try:
                                 self.controller.reject_registration(rid, notes if notes is not None else '')
@@ -180,7 +216,10 @@ class ValidationDetailDialog(QMessageBox):
             self.next_btn = QPushButton('Next')
             self.approve_btn = QPushButton('Approve')
             self.reject_btn = QPushButton('Reject')
+            self.reject_btn.setStyleSheet("background:#b71c1c; color:white; border:none; border-radius:6px;")
             self.close_btn = QPushButton('Close')
+            for b in (self.prev_btn, self.next_btn, self.approve_btn, self.reject_btn, self.close_btn):
+                b.setFixedHeight(28)
             # add buttons to the QMessageBox custom buttons area
             self.addButton(self.prev_btn, QMessageBox.ButtonRole.ActionRole)
             self.addButton(self.next_btn, QMessageBox.ButtonRole.ActionRole)
@@ -212,7 +251,8 @@ class ValidationDetailDialog(QMessageBox):
             return
         r = self.registrations[self.index]
         name = ' '.join([r.get('first_name') or '', r.get('middle_name') or '', r.get('last_name') or '']).strip()
-        lines = [f"Name: {name}", f"LRN: {r.get('lrn') or ''}", f"Email: {r.get('email') or ''}"]
+        email_val = r.get('email') or r.get('student_email') or ''
+        lines = [f"Name: {name}", f"LRN: {r.get('lrn') or ''}", f"Email: {email_val}"]
         lines.append(f"Track: {r.get('track') or ''}")
         lines.append(f"Strand: {r.get('strand') or ''}")
         lines.append(f"Status: {r.get('status') or ''}")
@@ -258,12 +298,41 @@ class ValidationDetailDialog(QMessageBox):
             reg = self.registrations[self.index]
             rid = reg.get('registration_id') or reg.get('id')
             if rid and self.controller:
-                # ask for notes
                 from PyQt6.QtWidgets import QInputDialog, QMessageBox
-                notes, ok = QInputDialog.getText(self, 'Reject Registration', 'Enter rejection notes (optional):')
+                reasons = [
+                    'Incomplete requirements',
+                    'Invalid information',
+                    'Duplicate registration',
+                    'Not eligible',
+                    'Other',
+                ]
+                reason, ok = QInputDialog.getItem(
+                    self,
+                    'Reject Registration',
+                    'Select rejection reason:',
+                    reasons,
+                    0,
+                    False,
+                )
                 if not ok:
                     return
-                resp = QMessageBox.question(self, 'Confirm Reject', 'Reject this registration?', QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+                reason = (reason or '').strip()
+                if not reason:
+                    return
+
+                notes = reason
+                if reason == 'Other':
+                    notes, ok = QInputDialog.getText(self, 'Reject Registration', 'Enter rejection notes:')
+                    if not ok:
+                        return
+                    notes = (notes or '').strip()
+
+                resp = QMessageBox.question(
+                    self,
+                    'Confirm Reject',
+                    f'Reject this registration?\nReason: {notes or reason}',
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                )
                 if resp == QMessageBox.StandardButton.Yes:
                     self.controller.reject_registration(rid, notes if notes is not None else '')
                     try:

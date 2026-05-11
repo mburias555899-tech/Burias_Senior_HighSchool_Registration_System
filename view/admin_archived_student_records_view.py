@@ -7,7 +7,6 @@ from PyQt6.QtWidgets import (
     QTableWidget, QTableWidgetItem, QPushButton, QAbstractItemView
 )
 from PyQt6.QtCore import Qt
-from datetime import datetime, date
 from functools import partial
 
 
@@ -50,10 +49,10 @@ class AdminArchivedStudentRecordsView(QWidget):
         layout.addLayout(row)
 
         self.table = QTableWidget()
-        self.table.setColumnCount(9)
+        self.table.setColumnCount(7)
         headers = [
             "Student Code", "Name", "Track", "Strand", "Email", "Status",
-            "Archived Reason", "Archived Date", "Actions"
+            "Actions"
         ]
         self.table.setHorizontalHeaderLabels(headers)
 
@@ -66,13 +65,13 @@ class AdminArchivedStudentRecordsView(QWidget):
         except Exception:
             pass
 
-        # ✅ better column behavior
+        # better column behavior
         try:
             hdr = self.table.horizontalHeader()
             hdr.setStretchLastSection(True)
             # Keep actions column visible
             try:
-                hdr.setSectionResizeMode(8, hdr.ResizeMode.ResizeToContents)
+                hdr.setSectionResizeMode(6, hdr.ResizeMode.ResizeToContents)
             except Exception:
                 pass
         except Exception:
@@ -93,9 +92,6 @@ class AdminArchivedStudentRecordsView(QWidget):
             self._students = students or []
             self.table.setRowCount(0)
 
-            # Debugging: Log loaded students data
-            print("DEBUG: Loaded students data:", self._students)
-
             for s in self._students:
                 r = self.table.rowCount()
                 self.table.insertRow(r)
@@ -103,7 +99,7 @@ class AdminArchivedStudentRecordsView(QWidget):
                 sid = s.get('student_code') or s.get('student_id') or s.get('user_id') or ''
                 name = ((s.get('first_name') or '') + ' ' + (s.get('last_name') or '')).strip()
 
-                # ✅ normalize track/strand like your active records view
+                # normalize track/strand like your active records view
                 track = (
                     s.get('track')
                     or s.get('student_track')
@@ -122,78 +118,30 @@ class AdminArchivedStudentRecordsView(QWidget):
                 email = s.get('email') or s.get('username') or ''
                 status = (s.get('status') or '').upper()
 
-                reason = s.get('archived_reason') or s.get('removed_reason') or s.get('removed_note') or ''
-                archived_at = s.get('archived_at') or s.get('removed_at') or s.get('updated_at') or ''
-
-                # normalize archived_at into a human-friendly string
-                archived_display = ''
-                try:
-                    if archived_at:
-                        parsed = None
-                        # If already a datetime/date object
-                        if isinstance(archived_at, (datetime, date)):
-                            parsed = archived_at if isinstance(archived_at, datetime) else datetime.combine(archived_at, datetime.min.time())
-                        else:
-                            # Try common string formats
-                            try:
-                                parsed = datetime.fromisoformat(str(archived_at))
-                            except Exception:
-                                try:
-                                    parsed = datetime.strptime(str(archived_at)[:19], '%Y-%m-%d %H:%M:%S')
-                                except Exception:
-                                    try:
-                                        parsed = datetime.strptime(str(archived_at)[:10], '%Y-%m-%d')
-                                    except Exception:
-                                        parsed = None
-
-                        if parsed is not None:
-                            now = datetime.now()
-                            delta = now - parsed
-                            days = delta.days
-                            if days < 1:
-                                # show time today
-                                archived_display = 'Today'
-                            elif days == 1:
-                                archived_display = '1 day ago'
-                            elif days < 30:
-                                archived_display = f"{days} days ago"
-                            else:
-                                archived_display = parsed.date().isoformat()
-                        else:
-                            archived_display = str(archived_at)
-                except Exception:
-                    archived_display = str(archived_at)
-
                 self.table.setItem(r, 0, QTableWidgetItem(str(sid)))
                 self.table.setItem(r, 1, QTableWidgetItem(name))
                 self.table.setItem(r, 2, QTableWidgetItem(track))
                 self.table.setItem(r, 3, QTableWidgetItem(strand))
                 self.table.setItem(r, 4, QTableWidgetItem(email))
                 self.table.setItem(r, 5, QTableWidgetItem(status))
-                self.table.setItem(r, 6, QTableWidgetItem(str(reason)))
-                # show friendly archived date and keep original as tooltip
-                try:
-                    item = QTableWidgetItem(str(archived_display))
-                    item.setToolTip(str(archived_at))  # Tooltip for original date
-                    self.table.setItem(r, 7, item)
-                except Exception:
-                    self.table.setItem(r, 7, QTableWidgetItem(str(archived_at)))
 
                 # Actions: View, Reprint, Restore
                 try:
                     btns_widget = QWidget()
+
                     btns_layout = QHBoxLayout()
-                    btns_layout.setContentsMargins(0, 0, 0, 0)
-                    btns_layout.setSpacing(6)
+                    btns_layout.setContentsMargins(4, 2, 4, 2)
+                    btns_layout.setSpacing(8)
+                    btns_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
                     view_btn = QPushButton('View')
-                    view_btn.setFixedWidth(60)
+                    view_btn.setFixedSize(78, 28)
 
                     reprint_btn = QPushButton('Reprint')
-                    reprint_btn.setFixedWidth(70)
+                    reprint_btn.setFixedSize(78, 28)
 
                     restore_btn = QPushButton('Restore')
-                    restore_btn.setFixedWidth(70)
+                    restore_btn.setFixedSize(78, 28)
                     try:
                         restore_btn.setObjectName('restoreButton')
                     except Exception:
@@ -201,10 +149,18 @@ class AdminArchivedStudentRecordsView(QWidget):
 
                     # Delete button (same visual style as restore)
                     delete_btn = QPushButton('Delete')
-                    delete_btn.setFixedWidth(70)
+                    delete_btn.setFixedSize(78, 28)
                     try:
                         # reuse same objectName so stylesheet matches archive/restore coloring
                         delete_btn.setObjectName('restoreButton')
+                    except Exception:
+                        pass
+
+                    try:
+                        view_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+                        reprint_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+                        restore_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+                        delete_btn.setCursor(Qt.CursorShape.PointingHandCursor)
                     except Exception:
                         pass
 
@@ -231,7 +187,8 @@ class AdminArchivedStudentRecordsView(QWidget):
                     btns_layout.addWidget(delete_btn)
                     btns_widget.setLayout(btns_layout)
 
-                    self.table.setCellWidget(r, 8, btns_widget)
+                    self.table.setCellWidget(r, 6, btns_widget)
+                    self.table.setRowHeight(r, 36)
                 except Exception:
                     pass
 

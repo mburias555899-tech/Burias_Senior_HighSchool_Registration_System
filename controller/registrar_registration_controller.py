@@ -1,8 +1,3 @@
-"""
-Registrar Registration Controller (logic-only)
-Handles listing, adding and editing registrations.
-This file contains only controller logic and calls to model methods; no GUI code.
-"""
 
 from model.registration_model import RegistrationModel
 from model.student_model import StudentModel
@@ -11,7 +6,6 @@ from typing import Optional
 
 
 class RegistrarRegistrationController:
-    """Controller for registrar registration listing and popups."""
 
     def __init__(self, main_controller, user_id: Optional[int] = None):
         self.main_controller = main_controller
@@ -28,7 +22,6 @@ class RegistrarRegistrationController:
     # Helper: ensure we have user_id
     # ----------------------------
     def _ensure_user_id(self):
-        """Best-effort: ensure self.user_id is set."""
         try:
             if self.user_id:
                 return
@@ -80,16 +73,6 @@ class RegistrarRegistrationController:
         year_level: Optional[str] = None,
         school_year: Optional[str] = None
     ):
-        """
-        ✅ This is the FIX for your bar graph accuracy.
-
-        Your Admin chart counts strands from `registrations.strand`.
-        So when you create a registration, you MUST save the chosen strand/track into the registrations row.
-
-        How it works:
-        1) create_registration() -> inserts row (Pending)
-        2) UPDATE that row with track/strand/year_level/school_year
-        """
         reg_id = None
         try:
             # Step 1: create the registration row using existing model method
@@ -135,12 +118,6 @@ class RegistrarRegistrationController:
         year_level: Optional[str],
         school_year: Optional[str],
     ) -> bool:
-        """
-        Internal helper that updates the registrations row.
-
-        ✅ IMPORTANT: Uses your existing RegistrationModel.db connection
-        so you don't need to import DatabaseConnection here.
-        """
         cursor = None
         try:
             # normalize values (avoid weird casing/spaces)
@@ -285,7 +262,6 @@ class RegistrarRegistrationController:
         return self.view
 
     def _resolve_host(self, parent=None):
-        """Return a suitable host for embedding child views."""
         try:
             if parent is not None and hasattr(parent, 'set_main_content'):
                 return parent
@@ -304,10 +280,6 @@ class RegistrarRegistrationController:
         return None
 
     def _menu_student_registration(self):
-        """Handler for the Student Registration sidebar button.
-
-        Embeds or shows the registration list within the current host/dashboard.
-        """
         self._ensure_user_id()
         host = getattr(self, 'host', None) or getattr(self, 'view', None)
         if self.main_controller and hasattr(self.main_controller, 'show_registration'):
@@ -361,7 +333,6 @@ class RegistrarRegistrationController:
     # Data
     # ----------------------------
     def refresh(self):
-        """Fetch registrations and update view table."""
         try:
             regs = self.registration_model.get_all_registrations() or []
         except Exception:
@@ -392,7 +363,6 @@ class RegistrarRegistrationController:
                 pass
 
     def open_validation_embedded(self):
-        """Open the validation view and embed it into the host (if available)."""
         try:
             self._ensure_user_id()
             from controller.registrar_validation_controller import RegistrarValidationController
@@ -433,7 +403,6 @@ class RegistrarRegistrationController:
     # Approve / Reject / Delete
     # ----------------------------
     def approve_registration(self, registration_id):
-        """Approve a pending registration."""
         try:
             self._ensure_user_id()
 
@@ -471,7 +440,6 @@ class RegistrarRegistrationController:
                 self.view.show_error(f'Error approving registration: {e}')
 
     def reject_registration(self, registration_id, notes: str = None):
-        """Reject a pending registration."""
         try:
             self._ensure_user_id()
 

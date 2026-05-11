@@ -27,16 +27,6 @@ class RegistrarValidationController:
     # Helper: ensure we have user_id
     # ----------------------------
     def _ensure_user_id(self):
-        """Best-effort: ensure self.user_id is set.
-
-        Tries common attributes/containers used by main controllers in MVC apps:
-        - main_controller.user_id
-        - main_controller.current_user_id
-        - main_controller.logged_in_user_id
-        - main_controller.user_data['user_id']
-        - main_controller.user_data['id']
-        - main_controller.current_user['user_id']
-        """
         try:
             if self.user_id:
                 return
@@ -83,7 +73,6 @@ class RegistrarValidationController:
     # Registrar name resolution
     # ----------------------------
     def _get_logged_in_registrar_name(self):
-        """Always prefer the logged-in registrar's user record (self.user_id)."""
         self._ensure_user_id()
         try:
             if not self.user_id:
@@ -103,7 +92,6 @@ class RegistrarValidationController:
             return f"Registrar ID: {self.user_id}" if self.user_id else "Unknown Registrar"
 
     def _resolve_registrar_name(self, reg_record):
-        """Fallback resolver if needed (kept from your code, but safer)."""
         try:
             if not reg_record or not isinstance(reg_record, dict):
                 reg_record = {}
@@ -228,19 +216,33 @@ class RegistrarValidationController:
     # ----------------------------
     def approve_registration(self, registration_id):
         try:
+            print(f"🔍 Approve registration called with ID: {registration_id}")
+            print(f"🔍 User ID: {self.user_id}")
+            
             self._ensure_user_id()
+            print(f"🔍 After ensure_user_id: {self.user_id}")
 
             reg = self.registration_model.get_registration_by_id(registration_id)
+            print(f"🔍 Registration found: {reg is not None}")
+            if reg:
+                print(f"🔍 Registration status: '{reg.get('status')}'")
+                print(f"🔍 Registration data: {reg}")
+            
             if not reg:
+                print("❌ Registration not found")
                 if self.view:
                     self.view.show_error("Registration not found")
                 return
 
             current = (reg.get("status") or "").strip().lower()
+            print(f"🔍 Current status (lowercase): '{current}'")
             if current != "pending":
+                print(f"❌ Status is not 'pending', it's '{current}'")
                 if self.view:
                     self.view.show_warning("Only Pending registrations can be approved.")
                 return
+            
+            print("✅ Status is 'pending', proceeding with approval")
 
             ok = self.registration_model.update_registration_status(
                 registration_id,
@@ -301,14 +303,40 @@ class RegistrarValidationController:
                 try:
                     tx = TransactionModel()
                     if hasattr(tx, "create_transaction"):
-                        tx.create_transaction(
-                            registration_id=registration_id,
-                            transaction_type="Registration Approved",
-                            description="Approved by registrar (Validation)",
-                            performed_by=self.user_id
-                        )
-                except Exception:
-                    pass
+                        # Get student details for more descriptive transaction
+                        student_name = " ".join([p for p in [reg2.get("first_name"), reg2.get("middle_name"), reg2.get("last_name")] if p])
+                        student_lrn = reg2.get("lrn", "")
+                        strand = reg2.get("strand", "")
+                        grade_level = reg2.get("year_level", "")
+                        
+                        # Create detailed description
+                        description_parts = []
+                        description_parts.append(f"Approved registration for {student_name}")
+                        if student_lrn:
+                            description_parts.append(f"LRN: {student_lrn}")
+                        if grade_level:
+                            description_parts.append(f"Grade: {grade_level}")
+                        if strand:
+                            description_parts.append(f"Strand: {strand}")
+                        description_parts.append("Validation completed")
+                        
+                        detailed_description = " | ".join(description_parts)
+                        
+                        print(f"🔍 Creating transaction: {detailed_description}")
+                        print(f"🔍 Performed by: {self.user_id}")
+                        
+                        try:
+                            result = tx.create_transaction(
+                                registration_id=registration_id,
+                                transaction_type="Registration Approved",
+                                description=detailed_description,
+                                performed_by=self.user_id
+                            )
+                            print(f"✅ Transaction created with result: {result}")
+                        except Exception as tx_error:
+                            print(f"❌ Transaction creation failed: {tx_error}")
+                except Exception as outer_error:
+                    print(f"❌ Transaction setup failed: {outer_error}")
 
                 # receipt
                 try:
@@ -370,6 +398,28 @@ class RegistrarValidationController:
                                 receipt_number=receipt_number,
                                 receipt_html=receipt_html,
                                 metadata=meta
+                            )
+                        
+                        # Also log receipt generation as a transaction for Registrations Report
+                        if hasattr(tx2, "create_transaction"):
+                            # Create detailed receipt description
+                            student_name = " ".join([p for p in [reg2.get("first_name"), reg2.get("middle_name"), reg2.get("last_name")] if p])
+                            student_lrn = reg2.get("lrn", "")
+                            
+                            receipt_description_parts = []
+                            receipt_description_parts.append(f"Generated receipt for {student_name}")
+                            if student_lrn:
+                                receipt_description_parts.append(f"LRN: {student_lrn}")
+                            receipt_description_parts.append(f"Receipt #: {receipt_number}")
+                            receipt_description_parts.append("Registration approved")
+                            
+                            detailed_receipt_description = " | ".join(receipt_description_parts)
+                            
+                            tx2.create_transaction(
+                                registration_id=registration_id,
+                                transaction_type="Registration Receipt",
+                                description=detailed_receipt_description,
+                                performed_by=self.user_id
                             )
                     except Exception:
                         pass
@@ -475,10 +525,31 @@ class RegistrarValidationController:
                 try:
                     tx = TransactionModel()
                     if hasattr(tx, "create_transaction"):
+                        # Get student details for more descriptive transaction
+                        student_name = " ".join([p for p in [reg2.get("first_name"), reg2.get("middle_name"), reg2.get("last_name")] if p])
+                        student_lrn = reg2.get("lrn", "")
+                        strand = reg2.get("strand", "")
+                        grade_level = reg2.get("year_level", "")
+                        
+                        # Create detailed rejection description
+                        rejection_description_parts = []
+                        rejection_description_parts.append(f"Rejected registration for {student_name}")
+                        if student_lrn:
+                            rejection_description_parts.append(f"LRN: {student_lrn}")
+                        if grade_level:
+                            rejection_description_parts.append(f"Grade: {grade_level}")
+                        if strand:
+                            rejection_description_parts.append(f"Strand: {strand}")
+                        if notes and notes.strip():
+                            rejection_description_parts.append(f"Reason: {notes.strip()}")
+                        rejection_description_parts.append("Validation completed")
+                        
+                        detailed_rejection_description = " | ".join(rejection_description_parts)
+                        
                         tx.create_transaction(
                             registration_id=registration_id,
                             transaction_type="Registration Rejected",
-                            description=notes or "Rejected by registrar (Validation)",
+                            description=detailed_rejection_description,
                             performed_by=self.user_id
                         )
                 except Exception:

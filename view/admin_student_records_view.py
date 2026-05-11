@@ -498,7 +498,8 @@ class AdminStudentRecordsController:
             try:
                 if self.parent_controller is not None and hasattr(self.parent_controller, 'user_model'):
                     um = self.parent_controller.user_model
-                    updated = um.update_user(uid, status='INACTIVE') or updated
+                    current_user_id = getattr(self.parent_controller, 'current_user_id', None)
+                    updated = um.update_user(uid, status='INACTIVE', performed_by=current_user_id) or updated
             except Exception:
                 pass
 
@@ -569,7 +570,8 @@ class AdminStudentRecordsController:
                 if self.parent_controller is not None and hasattr(self.parent_controller, 'user_model'):
                     um = self.parent_controller.user_model
                     if uid:
-                        deleted = um.delete_user(uid) or deleted
+                        current_user_id = getattr(self.parent_controller, 'current_user_id', None)
+                        deleted = um.delete_user(uid, performed_by=current_user_id) or deleted
             except Exception:
                 pass
 
